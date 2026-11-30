@@ -1,0 +1,56 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "small_model": "opencode/flint-40b-free",
+
+  "instructions": [
+    "docs/development-standards.md",
+    ".continue/rules/python-style.md"
+  ],
+
+  "permission": {
+    "edit": "ask",
+    "bash": {
+      "*": "ask",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "git log*": "allow",
+      "git add*": "allow",
+      "pytest*": "allow",
+      "ruff*": "allow",
+      "npm test*": "allow",
+      "npm run lint*": "allow",
+      "rm -rf*": "deny",
+      "sudo*": "deny"
+    },
+    "external_directory": "deny",
+    "webfetch": "allow"
+  },
+
+  "formatter": true,
+  "lsp": true,
+  "snapshot": true,
+  "autoupdate": "notify",
+
+  "agent": {
+    "plan": { "temperature": 0.1 },
+    "build": { "temperature": 0.2 }
+  },
+
+  "command": {
+    "test": {
+      "description": "Прогнать тесты и разобрать падения",
+      "template": "Запусти !`pytest -q`. Разбери каждый упавший тест: причина, исправление в тесте или в коде, минимальный патч. Не меняй тест, чтобы он прошёл, — исправь причину."
+    },
+    "check": {
+      "description": "Полная проверка перед коммитом",
+      "template": "Выполни последовательно: !`ruff check .`, !`ruff format --check .`, !`pytest -q`, !`cd frontend && npx tsc --noEmit`. По каждому шагу сообщи результат. Если что-то упало — остановись и разбери, не продолжай."
+    },
+    "review": {
+      "description": "Ревью изменений относительно последнего коммита",
+      "agent": "code-reviewer",
+      "template": "Проведи ревью изменений с последнего коммита: !`git diff HEAD~1`. Проверь корректность, безопасность и качество кода, соответствие правилам @AGENTS.md. Для каждой находки: файл и строка, severity, суть, конкретный фикс."
+    }
+  }
+}
