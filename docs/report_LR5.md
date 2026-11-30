@@ -1,7 +1,7 @@
 # Отчёт по лабораторной работе № 5
 
-**Студент:** ______________________________
-**Группа:** ______________________________
+**Студент:** ______________________________ *(заполнить перед сдачей)*
+**Группа:** ______________________________ *(заполнить перед сдачей)*
 **Проект:** studyflow — учебный трекер дедлайнов
 **Провайдер и модель:** OpenCode free / `opencode/deepseek-v4.1-flash-free`
 **Дата:** 30.11.2026
@@ -18,7 +18,7 @@
 | Модель (провайдер) | `opencode/deepseek-v4.1-flash-free` |
 | Small model | `opencode/flint-40b-free` |
 | Способ подключения модели | облако (бесплатный провайдер OpenCode); локальный Ollama в среде отсутствует |
-| Python | 3.11.4 |
+| Python | 3.11.4 (интерпретатор проекта — `.venv`); системный 3.10 не использовался |
 | Node.js | 24.16.0 |
 | ОС | Windows 10 22H2 (10.0.19045) |
 
@@ -35,8 +35,8 @@
 - [x] `opencode.json`: model, small_model, permission, instructions, command
 - [x] `AGENTS.md` с разделами: команды, именование, стиль, формат ответов, ограничения
 - [x] Команда `/feature`, субагент `@code-reviewer`, навык `/api-design`
-- [x] `opencode debug config` — итоговый конфиг содержит заданные значения
-- [x] `pytest -q` — 2 passed; `ruff check .` — All checks passed
+- [x] `opencode debug config` — итоговый конфиг содержит заданные значения (вывод ниже)
+- [x] `pytest -q` — 2 passed; `ruff check .` — All checks passed; `npx tsc --noEmit` — exit 0
 
 ### Проверенные команды
 
@@ -51,6 +51,23 @@
 ```
 
 Агент действительно вызвал инструмент `Read`, то есть видит файлы проекта.
+
+Фрагмент `opencode debug config`:
+
+```json
+{
+  "model": { "providerID": "opencode", "model": "deepseek-v4.1-flash-free" },
+  "instructions": ["docs/development-standards.md", ".continue/rules/python-style.md"],
+  "permissions": [
+    { "action": "shell", "resource": "pytest*", "effect": "allow" },
+    { "action": "shell", "resource": "rm -rf*", "effect": "deny" },
+    { "action": "external_directory", "resource": "*", "effect": "deny" }
+  ]
+}
+```
+
+Фактические прогоны: `pytest -q` → `2 passed`, `ruff check .` →
+`All checks passed!`, `npx tsc --noEmit` → код возврата 0.
 
 ## 3. Принятые решения по правилам проекта
 
