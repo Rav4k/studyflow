@@ -4,6 +4,10 @@
 ЛР5 создаёт минимально жизнеспособную основу: структуру каталогов,
 правила для агента, конфигурацию OpenCode, команду, субагента и навык.
 
+**ЛР7** · [Отчёт](docs/reviews/lr7-report.md) · [Ручная проверка](docs/reviews/lr7-manual.md) · [Контрольные вопросы](docs/questions_LR7.md)
+
+В этой версии можно искать, редактировать и удалять задания, снимать срок и просматривать ближайшие дедлайны. Проект в ветке feature/implementation. ЛР6 сохранена в master.
+
 В ЛР6 реализованы курсы, задачи, выборка по сроку и статусу, сводка и
 сохранение в SQLite. [Отчёт](docs/report_LR6.md) · [Карта проекта](PROJECT_CONTEXT.md)
 
@@ -14,39 +18,35 @@
 - **Тесты и качество:** pytest, httpx, ruff.
 - **Агентная среда:** OpenCode (CLI + расширение VS Code), Continue.
 
-## Быстрый старт
+## Быстрый старт в Windows
 
-```bash
+На подготовленном компьютере открой файл **Запустить ЛР7.bat**. Он поднимает API на 8007 и интерфейс на 5177. Откроется http://127.0.0.1:5177/ . Окна Studyflow можно свернуть. Для остановки закрой оба окна ЛР7. Документация — http://127.0.0.1:8007/docs .
+
+После распаковки архива на другом компьютере установи Python 3.11 и Node.js с npm, затем из папки проекта выполни один раз в PowerShell
+
+```powershell
 python -m venv .venv
-# Windows
-.venv\Scripts\pip install -r requirements.txt
-# Linux/macOS
-# .venv/bin/pip install -r requirements.txt
-
-.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
-# Linux/macOS: .venv/bin/python -m uvicorn backend.main:app --reload --port 8000
-```
-
-Проверка:
-
-```bash
-pytest -q
-ruff check . && ruff format --check .
-```
-
-Фронтенд запускается во втором терминале из корня проекта.
-
-```bash
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 cd frontend
-npm ci
-npm run dev
+npm.cmd ci
+cd ..
 ```
 
-Открой адрес, напечатанный Vite. Для первого запуска создай курс, затем
-задачу. По умолчанию данные записываются в studyflow.db в рабочем каталоге.
-Для другой базы задай DATABASE_URL перед запуском Python.
-Для другого адреса сервера укажи API_TARGET в frontend/.env.local.
-Документация API доступна на http://127.0.0.1:8000/docs.
+База studyflow-lr7.db создаётся автоматически. Пустая база начинается с добавления курса. Старую БД ЛР6 подключать нельзя из-за различий ограничений SQL. Архив содержит только исходные файлы и историю, без локальных данных студента.
+
+## Проверки
+
+```powershell
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m pytest -q
+cd frontend
+npm.cmd run generate
+npm.cmd run contrast
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+```
 
 ## Структура
 

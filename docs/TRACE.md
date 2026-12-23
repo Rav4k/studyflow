@@ -1,17 +1,19 @@
-# Матрица трассируемости
+# Матрица ЛР7
 
-Маршруты находятся в backend/api/router.py, правила — в backend/services/planner.py. Имена тестов ниже относятся к backend/tests/test_contract.py, если не указан другой файл.
+Файлы относительно backend. Для краткости router — api/router.py, planner — services/planner.py, queries — repository/queries.py. Тесты расположены в backend/tests, tests и frontend/tests.
 
-| FR-ID | Операция | Реализация | Тест | Статус |
-|---|---|---|---|---|
-| FR-001 | GET /api/tasks | tasks → queries.tasks, TaskFilters, TaskTable | test_paging, test_errors, test_examples | Проверено |
-| FR-002 | GET /api/health | health | tests/test_smoke.py, test_internal_failure | Проверено |
-| FR-003 | GET и POST /api/courses | courses, add_course, TaskForm | test_courses, test_examples, test_errors | Проверено |
-| FR-004 | POST /api/tasks | add_task, TaskCreate, TaskForm | test_deadlines, test_examples, test_errors | Проверено |
-| FR-005 | PATCH /api/tasks/{task_id} | set_done, TaskUpdate, TaskTable | test_deadlines, test_examples, test_errors | Проверено |
-| FR-006 | GET /api/summary | summary → queries.counts, TasksPage | test_deadlines, test_examples, test_errors | Проверено |
-| FR-007 | Перенос срока | Нет | Нет | Should, отложено |
-| FR-008 | Поиск | Нет | Нет | Could, отложено |
-| FR-009 | Уведомления | Нет | Нет | Won’t, исключено |
+| FR | Реализация | Проверка | Результат |
+|---|---|---|---|
+| FR-001 | router:48, planner:63, queries:30 | test_paging, test_filters_and_order, planner.test.tsx | Серверная пагинация и фильтры |
+| FR-002 | router:28 | test_smoke.py, test_internal_failure | Доступность проверяется без запроса к БД |
+| FR-003 | router:34,42, planner:28 | test_courses, test_rejected_changes_rollback | Уникальность, 409 и откат |
+| FR-004 | router:60, planner:54, schemas/__init__.py:63 | test_title, test_bad_input, test_create_edit_delete | Название 1–200, срок необязателен |
+| FR-005 | router:66, planner:90 | test_deadlines | Повтор PATCH безопасен |
+| FR-006 | router:84, planner:106, queries:56 | test_deadlines, planner.test.tsx | Сутки UTC, ближайшие сроки |
+| FR-007 | router:66, planner:90 | test_create_edit_delete, test_invalid_patch | Правка и снятие срока |
+| FR-008 | queries:30, repository/database.py:13 | test_filters_and_order, http.test.ts | Подстрока с учётом кириллицы и буквального процента |
+| FR-009 | Уведомления исключены | Не требуется | Won’t |
+| FR-010 | router:72, planner:84 | test_examples, test_create_edit_delete | GET по UUID |
+| FR-011 | router:78, planner:100, queries:51 | test_examples, page.test.tsx | Подтверждение, 204, повтор 404 |
 
-Реализованы и покрыты тестами 6 из 6 Must. У FR-007, FR-008 и FR-009 нет реализации и тестов. Все семь операций имеют основание в PRD. Два самостоятельных действия FR-003 используют один ресурс.
+Все десять требований Must имеют реализацию и тесты. Полей вне модели PRD не добавлено. Имена каталогов models и services сохранены по правилам проекта. В сравнении с ЛР6 изменены предел заголовка и обязательность срока, добавлены поиск, редактирование и удаление.
