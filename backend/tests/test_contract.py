@@ -1,0 +1,209 @@
+"""Проверки контракта Studyflow по примерам OpenAPI."""
+
+import json
+from collections.abc import Iterator
+from datetime import datetime
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+
+from backend.main import app
+from backend.repository import database, queries
+
+SPEC = json.loads((Path(__file__).parents[2] / "docs/openapi.json").read_text(encoding="utf-8"))
+PATHS = SPEC["paths"]
+TASK = PATHS["/api/tasks"]["post"]["requestBody"]["content"]["application/json"]["example"]
+
+
+@pytest.fixture
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    """Изолировать каждый сценарий от студенческой базы."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    monkeypatch.setattr(database, "engine", engine)
+    with TestClient(app, raise_server_exceptions=False) as http:
+        yield http
+    engine.dispose()
+
+
+def check_schema(data: object, schema: dict) -> None:
+    """Сверить типы, обязательные поля, константы и форматы из контракта."""
+    if "$ref" in schema:
+        schema = SPEC["components"]["schemas"][schema["$ref"].split("/")[-1]]
+    types = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
+    assert type(data) is types[schema["type"]]
+    if isinstance(data, dict):
+        assert set(schema["required"]) <= data.keys() <= schema["properties"].keys()
+        for key, value in data.items():
+            check_schema(value, schema["properties"][key])
+    elif isinstance(data, list):
+        for item in data:
+            check_schema(item, schema["items"])
+    if "const" in schema:
+        assert data == schema["const"]
+    if schema.get("format") == "uuid":
+        assert UUID(data).version == 4
+    if schema.get("format") == "date-time":
+        assert data.endswith("Z")
+        assert datetime.fromisoformat(data.replace("Z", "+00:00")).second == 0
+
+
+def check_response(response: httpx.Response, operation: dict, status: int) -> None:
+    """Сравнить ответ httpx с описанием операции."""
+    assert response.status_code == status, response.text
+    contract = operation["responses"][str(status)]
+    check_schema(response.json(), contract["content"]["application/json"]["schema"])
+    for name in contract.get("headers", {}):
+        assert int(response.headers[name]) >= len(response.json())
+
+
+def test_examples(client: TestClient) -> None:
+    """Пройти все операции на примерах, связав UUID из POST (FR-001–006)."""
+    ids = {}
+    visited = set()
+    for path in [
+        "/api/health",
+        "/api/courses",
+        "/api/tasks",
+        "/api/tasks/{task_id}",
+        "/api/summary",
+    ]:
+        for method in ["post", "get", "patch"]:
+            if method not in PATHS[path]:
+                continue
+            op = PATHS[path][method]
+            params = {
+                p["name"]: ids.get(p["name"], p["example"])
+                for p in op["parameters"]
+                if p["in"] == "query"
+            }
+            body = None
+            if "requestBody" in op:
+                body = op["requestBody"]["content"]["application/json"]["example"].copy()
+                if "course_id" in body:
+                    body["course_id"] = ids["course_id"]
+            response = client.request(method, path.format(**ids), params=params, json=body)
+            check_response(response, op, 201 if method == "post" else 200)
+            result = response.json()
+            if method == "post":
+                ids["course_id" if path.endswith("courses") else "task_id"] = result["id"]
+                assert result.items() >= body.items()
+            if method == "get" and path in ("/api/tasks", "/api/courses"):
+                assert len(result) == 1
+            if method == "patch":
+                assert result["done"] is True
+            if path == "/api/summary":
+                assert result == {"total": 1, "completed": 1, "overdue": 0, "today": 0}
+            visited.add((path, method))
+    assert visited == {(path, m) for path, ops in PATHS.items() for m in ops}
+
+
+@pytest.mark.parametrize(
+    ("path", "method", "body", "status", "code"),
+    [
+        ("/api/tasks?course_id={id}", "get", None, 404, "course_not_found"),
+        ("/api/tasks", "post", TASK, 404, "course_not_found"),
+        ("/api/summary?course_id={id}", "get", None, 404, "course_not_found"),
+        ("/api/tasks/{task_id}", "patch", {"done": True}, 404, "task_not_found"),
+        ("/api/tasks/{task_id}", "patch", {"done": 1}, 422, "validation_failed"),
+        ("/api/tasks?done=yes", "get", None, 422, "validation_failed"),
+        ("/api/tasks?limit=101", "get", None, 422, "validation_failed"),
+        ("/api/tasks?offset=-1", "get", None, 422, "validation_failed"),
+        ("/api/tasks?course_id=x", "get", None, 422, "validation_failed"),
+        ("/api/courses?limit=0", "get", None, 422, "validation_failed"),
+        ("/api/courses", "post", {"name": " "}, 422, "validation_failed"),
+        ("/api/courses", "post", {"name": "я" * 61}, 422, "validation_failed"),
+        ("/api/summary?course_id=x", "get", None, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "due_at": "2027-01-01"}, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "title": "а" * 121}, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "title": " "}, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "done": True}, 422, "validation_failed"),
+    ],
+)
+def test_errors(
+    client: TestClient, path: str, method: str, body: dict | None, status: int, code: str
+) -> None:
+    """Проверить отказ без изменения данных (FR-001, FR-003–006)."""
+    response = client.request(method, path.format(id=uuid4(), task_id=uuid4()), json=body)
+    check_response(response, PATHS[path.split("?")[0]][method], status)
+    assert response.json()["code"] == code
+    assert client.get("/api/tasks").json() == []
+
+
+def test_courses(client: TestClient) -> None:
+    """Проверить пробелы, регистр, дубликат и пустой курс (FR-003)."""
+    name = "А" * 60
+    course = client.post("/api/courses", json={"name": f" {name} "}).json()
+    assert course["name"] == name
+    duplicate = client.post("/api/courses", json={"name": name})
+    check_response(duplicate, PATHS["/api/courses"]["post"], 409)
+    assert duplicate.json()["code"] == "course_exists"
+    assert client.post("/api/courses", json={"name": name.lower()}).status_code == 201
+    page = client.get("/api/courses?limit=1")
+    assert page.headers["X-Total-Count"] == "2" and page.json() == [course]
+    assert client.get("/api/tasks", params={"course_id": course["id"]}).json() == []
+    broken = client.post("/api/courses", content="{", headers={"Content-Type": "application/json"})
+    check_response(broken, PATHS["/api/courses"]["post"], 400)
+
+
+def test_paging(client: TestClient) -> None:
+    """Проверить фильтры, порядок UUID и обе страницы FR-001."""
+    key = client.post("/api/courses", json={"name": "А"}).json()["id"]
+    other = client.post("/api/courses", json={"name": "Б"}).json()["id"]
+    client.post("/api/tasks", json={**TASK, "course_id": other})
+    items = [client.post("/api/tasks", json={**TASK, "course_id": key}).json() for _ in range(26)]
+    client.patch("/api/tasks/" + items.pop()["id"], json={"done": True})
+    params = {"course_id": key, "done": "false"}
+    first = client.get("/api/tasks", params=params)
+    second = client.get("/api/tasks", params={**params, "offset": 20})
+    assert first.headers["X-Total-Count"] == second.headers["X-Total-Count"] == "25"
+    assert len(first.json()) == 20 and len(second.json()) == 5
+    assert first.json() + second.json() == sorted(items, key=lambda row: row["id"])
+    assert client.get("/api/tasks?offset=27").json() == []
+    assert client.get("/api/tasks").headers["X-Total-Count"] == "27"
+
+
+def test_deadlines(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Проверить границы суток, повтор PATCH и повторное открытие (FR-004–006)."""
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 24, 12, tzinfo=tz)
+
+    monkeypatch.setattr("backend.services.planner.datetime", Clock)
+    key = client.post("/api/courses", json={"name": "А"}).json()["id"]
+    for due in ["2026-12-25T00:00:00Z", "2026-12-24T12:00:00Z", "2026-12-24T03:00:00+03:00"]:
+        item = client.post(
+            "/api/tasks", json={"course_id": key, "title": "Я" * 120, "due_at": due}
+        ).json()
+    assert item["due_at"] == "2026-12-24T00:00:00Z"
+    assert client.get("/api/tasks").json()[0] == item
+    for done in [True, True, False]:
+        response = client.patch("/api/tasks/" + item["id"], json={"done": done})
+        assert response.json()["done"] is done
+        assert client.get("/api/summary").json() == {
+            "total": 3,
+            "completed": int(done),
+            "overdue": int(not done),
+            "today": 2 - int(done),
+        }
+    database.engine.dispose()
+    database.initialize()
+    assert client.get("/api/tasks").json()[0] == item
+
+
+def test_internal_failure(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """При сбое хранилища сохранить безопасную ошибку и живой FR-002."""
+
+    def fail(*args: object) -> None:
+        raise RuntimeError("private")
+
+    monkeypatch.setattr(queries, "courses", fail)
+    response = client.get("/api/courses")
+    check_response(response, PATHS["/api/courses"]["get"], 500)
+    assert "private" not in response.text
+    assert client.get("/api/health").json() == {"status": "ok"}

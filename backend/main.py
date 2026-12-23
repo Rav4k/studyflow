@@ -1,12 +1,50 @@
-"""Точка входа FastAPI-приложения studyflow."""
+"""Точка входа локального API Studyflow."""
 
-from fastapi import FastAPI
+import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from backend.api.router import router
+from backend.repository.database import initialize
+from backend.services.planner import Problem
 
-app = FastAPI(
-    title="studyflow",
-    version="0.1.0",
-    description="Учебный трекер дедлайнов — каркас проекта (ЛР5).",
-)
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    """Создать схему при запуске локального приложения."""
+    initialize()
+    yield
+
+
+app = FastAPI(title="Studyflow", version="0.2.0", lifespan=lifespan)
 app.include_router(router)
+contract = Path(__file__).resolve().parents[1] / "docs" / "openapi.json"
+app.openapi_schema = json.loads(contract.read_text(encoding="utf-8"))
+
+
+@app.exception_handler(Problem)
+@app.exception_handler(HTTPException)
+@app.exception_handler(RequestValidationError)
+@app.exception_handler(Exception)
+async def error_response(_: Request, error: Exception) -> JSONResponse:
+    """Вернуть безопасную ошибку одного формата (FR-001–006)."""
+    if isinstance(error, Problem):
+        problem = error
+    elif isinstance(error, RequestValidationError):
+        if any(e["type"] == "json_invalid" for e in error.errors()):
+            problem = Problem(400, "invalid_json", "Некорректный JSON")
+        else:
+            problem = Problem(422, "validation_failed", "Проверь данные запроса")
+    elif isinstance(error, HTTPException):
+        problem = Problem(error.status_code, "http_error", "Путь или метод недоступен")
+    else:
+        problem = Problem(500, "internal_error", "Внутренняя ошибка")
+    return JSONResponse(
+        {"detail": problem.detail, "code": problem.code}, status_code=problem.status
+    )

@@ -29,7 +29,8 @@ target-version = "py310"
 select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+pythonpath = ["."]
+testpaths = ["tests", "backend/tests"]
 addopts = "-q"
 
 [tool.setuptools.packages.find]
