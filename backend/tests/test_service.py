@@ -6,10 +6,10 @@ from uuid import uuid4
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from backend.models import Base
+from backend.repository.database import make_engine
 from backend.schemas import CourseCreate, TaskCreate, TaskFilter, TaskUpdate
 from backend.services import planner
 
@@ -17,7 +17,7 @@ from backend.services import planner
 @pytest.fixture
 def db(tmp_path: Path) -> Iterator[Session]:
     """Создать новую файловую базу для каждого теста."""
-    engine = create_engine(f"sqlite:///{tmp_path / 'studyflow.db'}")
+    engine = make_engine(f"sqlite:///{tmp_path / 'studyflow.db'}")
     Base.metadata.create_all(engine)
     with Session(engine, expire_on_commit=False) as session:
         yield session

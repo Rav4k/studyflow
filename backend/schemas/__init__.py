@@ -40,12 +40,20 @@ def _utc(value: datetime) -> datetime:
         raise ValueError("Срок вне диапазона") from error
 
 
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Title = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, pattern=r"^[^\x00]+$", min_length=1, max_length=200),
+]
 Deadline = Annotated[AwareDatetime, BeforeValidator(_minute), AfterValidator(_utc)]
 
 
 class CourseCreate(Schema):
-    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, pattern=r"^[^\x00]+$", min_length=1, max_length=60
+        ),
+    ]
 
 
 class CourseOut(CourseCreate):

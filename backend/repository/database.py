@@ -9,15 +9,22 @@ from sqlalchemy.orm import Session
 from backend.config import settings
 from backend.models import Base
 
-engine = create_engine(settings.database_url, connect_args={"check_same_thread": False})
 
-
-@event.listens_for(Engine, "connect")
 def enable_keys(connection: Connection, _record: object) -> None:
     """Запретить висячие ссылки на курсы (FR-004)."""
     if isinstance(connection, Connection):
         connection.execute("PRAGMA foreign_keys=ON")
         connection.create_function("fold", 1, str.casefold, deterministic=True)
+
+
+def make_engine(url: str) -> Engine:
+    """Настроить SQLite одинаково для приложения и тестов (FR-003, FR-008)."""
+    instance = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
+    event.listen(instance, "connect", enable_keys)
+    return instance
+
+
+engine = make_engine(settings.database_url)
 
 
 def initialize() -> None:

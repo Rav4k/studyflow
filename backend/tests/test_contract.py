@@ -9,7 +9,6 @@ from uuid import UUID, uuid4
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 
 from backend.main import app
 from backend.repository import database, queries
@@ -22,7 +21,7 @@ TASK = PATHS["/api/tasks"]["post"]["requestBody"]["content"]["application/json"]
 @pytest.fixture
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Изолировать каждый сценарий от студенческой базы."""
-    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}")
+    engine = database.make_engine(f"sqlite:///{tmp_path / 'test.db'}")
     monkeypatch.setattr(database, "engine", engine)
     with TestClient(app, raise_server_exceptions=False) as http:
         yield http
@@ -130,6 +129,8 @@ def test_examples(client: TestClient) -> None:
         ("/api/tasks?offset=-1", "get", None, 422, "validation_failed"),
         ("/api/tasks?course_id=x", "get", None, 422, "validation_failed"),
         ("/api/courses?limit=0", "get", None, 422, "validation_failed"),
+        ("/api/courses", "post", {"name": "\x00Курс"}, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "title": "\x00А"}, 422, "validation_failed"),
         ("/api/courses", "post", {"name": " "}, 422, "validation_failed"),
         ("/api/courses", "post", {"name": "я" * 61}, 422, "validation_failed"),
         ("/api/summary?course_id=x", "get", None, 422, "validation_failed"),
@@ -163,6 +164,7 @@ def test_courses(client: TestClient) -> None:
     assert client.get("/api/tasks", params={"course_id": course["id"]}).json() == []
     broken = client.post("/api/courses", content="{", headers={"Content-Type": "application/json"})
     check_response(broken, PATHS["/api/courses"]["post"], 400)
+    assert broken.json()["code"] == "invalid_json"
 
 
 def test_paging(client: TestClient) -> None:

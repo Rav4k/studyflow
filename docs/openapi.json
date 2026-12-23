@@ -812,7 +812,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)[\\s\\S]+$"
           }
         },
         "required": [
@@ -831,7 +831,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60,
-            "pattern": "\\S"
+            "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)[\\s\\S]+$"
           }
         },
         "required": [
@@ -851,7 +851,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "pattern": "\\S"
+            "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)[\\s\\S]+$"
           },
           "due_at": {
             "type": [
@@ -883,7 +883,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "pattern": "\\S"
+            "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)[\\s\\S]+$"
           },
           "due_at": {
             "type": [
@@ -917,7 +917,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "pattern": "\\S"
+            "pattern": "^(?![\\s\\S]*\\u0000)(?=[\\s\\S]*\\S)[\\s\\S]+$"
           },
           "due_at": {
             "type": [
