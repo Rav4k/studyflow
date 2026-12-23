@@ -68,3 +68,4 @@ opencode.json       конфигурация OpenCode
 - [docs/PRD.md](docs/PRD.md) — требования ЛР6.
 - [docs/prompts.md](docs/prompts.md) — журнал промптов.
 - [docs/report_LR5.md](docs/report_LR5.md) — отчёт по ЛР5.
+- [docs/questions_LR6.md](docs/questions_LR6.md) — ответы на 16 контрольных вопросов.
