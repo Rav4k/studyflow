@@ -2,7 +2,7 @@
 
 import re
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -11,6 +11,7 @@ from pydantic import (
     BaseModel,
     BeforeValidator,
     ConfigDict,
+    Field,
     StrictBool,
     StringConstraints,
     field_validator,
@@ -97,3 +98,14 @@ class Summary(Schema):
     completed: int
     overdue: int
     today: int
+
+
+class TaskFilter(Schema):
+    """Проверить фильтры и размер страницы (FR-001, FR-008)."""
+
+    course_id: UUID | None = None
+    status: Literal["open", "done", "overdue", "upcoming"] | None = None
+    done: Literal["true", "false"] | None = None
+    q: str = Field(default="", max_length=200)
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)

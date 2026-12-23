@@ -22,7 +22,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Studyflow", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Studyflow", version="0.3.0", lifespan=lifespan)
 app.include_router(router)
 contract = Path(__file__).resolve().parents[1] / "docs" / "openapi.json"
 app.openapi_schema = json.loads(contract.read_text(encoding="utf-8"))
@@ -40,7 +40,16 @@ async def error_response(_: Request, error: Exception) -> JSONResponse:
         if any(e["type"] == "json_invalid" for e in error.errors()):
             problem = Problem(400, "invalid_json", "Некорректный JSON")
         else:
-            problem = Problem(422, "validation_failed", "Проверь данные запроса")
+            field = error.errors()[0]["loc"][-1]
+            messages = {
+                "title": "title: введи от 1 до 200 символов",
+                "name": "name: введи от 1 до 60 символов",
+                "course_id": "course_id: выбери существующий курс",
+                "due_at": "due_at: проверь дату, время и часовой пояс",
+            }
+            problem = Problem(
+                422, "validation_failed", messages.get(field, "Проверь данные запроса")
+            )
     elif isinstance(error, HTTPException):
         problem = Problem(error.status_code, "http_error", "Путь или метод недоступен")
     else:

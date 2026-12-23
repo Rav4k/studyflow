@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.models import Course, Task
 from backend.repository import queries
-from backend.schemas import CourseCreate, TaskCreate
+from backend.schemas import CourseCreate, TaskCreate, TaskFilter, TaskUpdate
 
 
 class Problem(Exception):
@@ -28,11 +28,10 @@ def require_course(db: Session, key: UUID | None) -> None:
 def add_course(db: Session, data: CourseCreate) -> Course:
     """Создать курс с уникальным именем (FR-003)."""
     item = Course(name=data.name)
-    queries.insert(db, item)
     try:
-        db.commit()
+        with db.begin():
+            queries.insert(db, item)
     except IntegrityError as error:
-        db.rollback()
         if "UNIQUE constraint failed: courses.name" not in str(error.orig):
             raise
         raise Problem(409, "course_exists", "Такой курс уже есть") from error
@@ -41,44 +40,73 @@ def add_course(db: Session, data: CourseCreate) -> Course:
 
 def courses(db: Session, limit: int, offset: int) -> tuple[list[Course], int]:
     """Получить страницу курсов (FR-003)."""
-    return queries.courses(db, limit, offset)
+    with db.begin():
+        return queries.courses(db, limit, offset)
+
+
+def _values(data: TaskCreate | TaskUpdate) -> dict:
+    values = data.model_dump(exclude_unset=True)
+    if values.get("due_at"):
+        values["due_at"] = values["due_at"].replace(tzinfo=None)
+    return values
 
 
 def add_task(db: Session, data: TaskCreate) -> Task:
-    """Проверить курс и привести срок к UTC (FR-004)."""
-    require_course(db, data.course_id)
-    try:
-        due = data.due_at.astimezone(timezone.utc).replace(tzinfo=None) if data.due_at else None
-    except OverflowError as error:
-        raise Problem(422, "validation_failed", "Срок вне диапазона") from error
-    item = Task(course_id=data.course_id, title=data.title, due_at=due)
-    queries.insert(db, item)
-    db.commit()
+    """Создать задачу в существующем курсе (FR-004)."""
+    with db.begin():
+        require_course(db, data.course_id)
+        item = Task(**_values(data))
+        queries.insert(db, item)
     return item
 
 
-def tasks(
-    db: Session, key: UUID | None, done: str | None, limit: int, offset: int
-) -> tuple[list[Task], int]:
-    """Получить задания существующего курса либо всех курсов (FR-001)."""
-    require_course(db, key)
-    flag = None if done is None else done == "true"
-    return queries.tasks(db, key, flag, limit, offset)
+def tasks(db: Session, filters: TaskFilter) -> tuple[list[Task], int]:
+    """Согласовать фильтры ЛР6 и ЛР7 (FR-001, FR-008)."""
+    flag = None if filters.done is None else filters.done == "true"
+    if filters.status:
+        expected = filters.status == "done"
+        if flag is not None and flag != expected:
+            raise Problem(422, "validation_failed", "status: фильтры противоречат друг другу")
+        flag = expected
+    with db.begin():
+        require_course(db, filters.course_id)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        return queries.tasks(db, filters, flag, now)
 
 
-def set_done(db: Session, key: UUID, done: bool) -> Task:
-    """Установить статус без инверсии при повторе запроса (FR-005)."""
+def _require_task(db: Session, key: UUID) -> Task:
     item = queries.task(db, key)
     if item is None:
         raise Problem(404, "task_not_found", "Задача не найдена")
-    item.done = done
-    db.commit()
     return item
+
+
+def get_task(db: Session, key: UUID) -> Task:
+    """Прочитать одну задачу (FR-010)."""
+    with db.begin():
+        return _require_task(db, key)
+
+
+def update_task(db: Session, key: UUID, data: TaskUpdate) -> Task:
+    """Изменить только переданные поля или снять срок (FR-005, FR-007)."""
+    with db.begin():
+        item = _require_task(db, key)
+        require_course(db, data.course_id)
+        for field, value in _values(data).items():
+            setattr(item, field, value)
+    return item
+
+
+def delete_task(db: Session, key: UUID) -> None:
+    """Удалить одну существующую задачу (FR-011)."""
+    with db.begin():
+        queries.remove(db, _require_task(db, key))
 
 
 def summary(db: Session, key: UUID | None) -> dict[str, int]:
     """Определить границы текущего дня UTC (FR-006)."""
-    require_course(db, key)
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-    start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    return queries.counts(db, key, now, start, start + timedelta(days=1))
+    with db.begin():
+        require_course(db, key)
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        return queries.counts(db, key, now, start, start + timedelta(days=1))

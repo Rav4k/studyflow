@@ -1,13 +1,21 @@
 """HTTP-интерфейс по docs/openapi.json."""
 
-from typing import Annotated, Literal
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from backend.repository.database import session
-from backend.schemas import CourseCreate, CourseOut, Summary, TaskCreate, TaskOut, TaskUpdate
+from backend.schemas import (
+    CourseCreate,
+    CourseOut,
+    Summary,
+    TaskCreate,
+    TaskFilter,
+    TaskOut,
+    TaskUpdate,
+)
 from backend.services import planner
 
 router = APIRouter(prefix="/api")
@@ -40,13 +48,10 @@ def create_course(db: Db, data: CourseCreate) -> CourseOut:
 def tasks(
     db: Db,
     response: Response,
-    course_id: UUID | None = None,
-    done: Literal["true", "false"] | None = None,
-    limit: Limit = 20,
-    offset: Offset = 0,
+    filters: Annotated[TaskFilter, Query()],
 ) -> list[TaskOut]:
-    """Получить отфильтрованную страницу задач (FR-001)."""
-    items, total = planner.tasks(db, course_id, done, limit, offset)
+    """Получить отфильтрованную страницу задач (FR-001, FR-008)."""
+    items, total = planner.tasks(db, filters)
     response.headers["X-Total-Count"] = str(total)
     return [TaskOut.model_validate(item) for item in items]
 
@@ -59,9 +64,20 @@ def create_task(db: Db, data: TaskCreate) -> TaskOut:
 
 @router.patch("/tasks/{task_id}")
 def update_task(db: Db, task_id: UUID, data: TaskUpdate) -> TaskOut:
-    """Изменить отметку выполнения (FR-005)."""
-    # FR-007: перенос срока отложен, изменение due_at здесь запрещено.
-    return TaskOut.model_validate(planner.set_done(db, task_id, data.done))
+    """Изменить поля и статус задачи (FR-005, FR-007)."""
+    return TaskOut.model_validate(planner.update_task(db, task_id, data))
+
+
+@router.get("/tasks/{task_id}")
+def get_task(db: Db, task_id: UUID) -> TaskOut:
+    """Открыть задачу для редактирования (FR-010)."""
+    return TaskOut.model_validate(planner.get_task(db, task_id))
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+def delete_task(db: Db, task_id: UUID) -> None:
+    """Удалить задачу после подтверждения в интерфейсе (FR-011)."""
+    planner.delete_task(db, task_id)
 
 
 @router.get("/summary")

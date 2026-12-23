@@ -34,7 +34,13 @@ def check_schema(data: object, schema: dict) -> None:
     if "$ref" in schema:
         schema = SPEC["components"]["schemas"][schema["$ref"].split("/")[-1]]
     types = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool}
-    assert type(data) is types[schema["type"]]
+    kind = schema["type"]
+    if isinstance(kind, list):
+        if data is None:
+            assert "null" in kind
+            return
+        kind = next(t for t in kind if t != "null")
+    assert type(data) is types[kind]
     if isinstance(data, dict):
         assert set(schema["required"]) <= data.keys() <= schema["properties"].keys()
         for key, value in data.items():
@@ -98,6 +104,16 @@ def test_examples(client: TestClient) -> None:
             if path == "/api/summary":
                 assert result == {"total": 1, "completed": 1, "overdue": 0, "today": 0}
             visited.add((path, method))
+    path = "/api/tasks/{task_id}"
+    url = path.format(**ids)
+    deleted = client.delete(url)
+    assert deleted.status_code == 204 and deleted.content == b""
+    assert "204" in PATHS[path]["delete"]["responses"]
+    for method in ["delete", "get"]:
+        missing = client.request(method, url)
+        check_response(missing, PATHS[path][method], 404)
+        assert missing.json()["code"] == "task_not_found"
+    visited.add((path, "delete"))
     assert visited == {(path, m) for path, ops in PATHS.items() for m in ops}
 
 

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from backend.models import Course, Task
+from backend.schemas import TaskFilter
 
 
 def course(db: Session, key: UUID) -> Course | None:
@@ -27,17 +28,29 @@ def courses(db: Session, limit: int, offset: int) -> tuple[list[Course], int]:
 
 
 def tasks(
-    db: Session, key: UUID | None, done: bool | None, limit: int, offset: int
+    db: Session, filters: TaskFilter, done: bool | None, now: datetime
 ) -> tuple[list[Task], int]:
-    """Применить фильтры до подсчёта и разбиения на страницы (FR-001)."""
+    """Применить фильтры до подсчёта и разбиения на страницы (FR-001, FR-008)."""
     query = select(Task)
-    if key is not None:
-        query = query.where(Task.course_id == key)
+    if filters.course_id is not None:
+        query = query.where(Task.course_id == filters.course_id)
     if done is not None:
         query = query.where(Task.done == done)
+    if filters.status == "overdue":
+        query = query.where(Task.due_at < now)
+    if filters.status == "upcoming":
+        query = query.where(Task.due_at >= now)
+    if filters.q:
+        query = query.where(func.instr(func.fold(Task.title), filters.q.casefold()) > 0)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
-    page = query.order_by(Task.due_at, Task.id).limit(limit).offset(min(offset, total))
+    ordered = query.order_by(Task.due_at.asc().nulls_last(), Task.id)
+    page = ordered.limit(filters.limit).offset(min(filters.offset, total))
     return list(db.scalars(page)), total
+
+
+def remove(db: Session, item: Task) -> None:
+    """Пометить найденную задачу для удаления (FR-011)."""
+    db.delete(item)
 
 
 def counts(
