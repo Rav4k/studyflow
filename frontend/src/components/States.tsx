@@ -1,19 +1,17 @@
+import { Button, Spinner } from "./ui";
+
 export function LoadingState() {
-  return <div className="notice" role="status">Загружаем задачи…</div>;
+  return <div className="notice" role="status"><Spinner />Загружаем задачи…</div>;
 }
 
 export function ErrorState({ retry, text }: { retry: () => void; text: string }) {
-  return <div className="notice" role="alert">{text}<button onClick={retry}>Повторить</button></div>;
+  return <div className="notice" role="alert">{text}<Button onClick={retry}>Повторить</Button></div>;
 }
 
 export function PartialState({ failed, retry }: { failed: boolean; retry: () => void }) {
   return <div role="status" className="partial">{failed
-    ? <>Сводка недоступна <button onClick={retry}>Повторить</button></>
+    ? <>Сводка недоступна <Button onClick={retry}>Повторить</Button></>
     : "Загружаем сводку…"}</div>;
-}
-
-export function ValidationState({ text, id }: { text: string; id: string }) {
-  return <span className="error" id={id} role="alert">{text}</span>;
 }
 
 interface EmptyProps { first: boolean; filtered: boolean; action: () => void }
@@ -28,7 +26,7 @@ export function EmptyState({ first, filtered, action }: EmptyProps) {
     </svg>
     <strong>{first ? "Добавь первый курс" : filtered ? "Нет задач по этим фильтрам" : "Здесь пока нет задач"}</strong>
     <span>{first ? "После этого можно будет записать задание и срок сдачи." :
-      filtered ? "Попробуй выбрать другой курс или статус." : "Добавь задание с датой сдачи, чтобы следить за сроком."}</span>
-    <button onClick={action}>{first ? "Новый курс" : filtered ? "Сбросить фильтры" : "Новая задача"}</button>
+      filtered ? "Попробуй изменить запрос, курс или статус." : "Добавь задание с датой сдачи, чтобы следить за сроком."}</span>
+    <Button onClick={action}>{first ? "Новый курс" : filtered ? "Сбросить фильтры" : "Новая задача"}</Button>
   </div>;
 }

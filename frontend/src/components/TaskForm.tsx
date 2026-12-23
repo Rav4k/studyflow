@@ -1,75 +1,80 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { Course, Mode, NewTask } from "../api/types";
-import { ValidationState } from "./States";
+import { useState, type FormEvent } from "react";
+import type { Course, NewTask, Task } from "../api/planner";
+import { ApiError } from "../api/http";
+import { localTime } from "../dates";
+import { Button, Input, Modal, Select } from "./ui";
 
 interface Props {
-  mode: Mode; courses: Course[]; course: string; close: () => void;
+  courses: Course[];
+  course?: string;
+  task?: Task;
+  isCourse?: boolean;
+  close: () => void;
   save: (value: string | NewTask) => Promise<void>;
 }
 
-export default function TaskForm({ mode, courses, course, close, save }: Props) {
-  const ref = useRef<HTMLDialogElement>(null);
+function values(form: HTMLFormElement, isCourse: boolean) {
+  const data = new FormData(form);
+  const name = String(data.get("name") ?? "").trim();
+  const limit = isCourse ? 60 : 200;
+  if (!name || [...name].length > limit) {
+    throw new ApiError(422, "validation_failed", "Введи от 1 до " + limit + " символов", "name");
+  }
+  if (isCourse) return name;
+  const raw = String(data.get("due") ?? "");
+  const date = new Date(raw);
+  if (raw && (!Number.isFinite(date.getTime()) || date.getSeconds() || date.getMilliseconds() ||
+      localTime(date.toISOString()) !== raw)) {
+    throw new ApiError(422, "validation_failed", "Проверь дату и время", "due_at");
+  }
+  return { title: name, course_id: String(data.get("course")),
+    due_at: raw ? date.toISOString().replace(".000Z", "Z") : null };
+}
+
+// FR-003, FR-004, FR-007. Один диалог для создания и правки.
+export default function TaskForm(props: Props) {
+  const { task, isCourse = false, close, save } = props;
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState({ field: "", message: "" });
-  const task = mode === "task";
-  const limit = task ? 120 : 60;
-
-  useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
-    dialog.querySelector("input")?.focus();
-    return () => dialog.close();
-  }, []);
-
+  const [error, setError] = useState<ApiError>();
+  const title = isCourse ? "Новый курс" : task ? "Изменить задачу" : "Новая задача";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    const data = new FormData(event.currentTarget);
-    const name = String(data.get("name")).trim();
-    const date = new Date(String(data.get("due")));
-    if (!name || [...name].length > limit) {
-      return setError({ field: "name", message: "Введи от 1 до " + limit + " символов" });
-    }
-    if (task && (!Number.isFinite(date.getTime()) || date.getSeconds() || date.getMilliseconds())) {
-      return setError({ field: "due", message: "Укажи дату и время с точностью до минуты" });
-    }
-    setBusy(true);
     try {
-      await save(task ? { title: name, course_id: String(data.get("course")),
-        due_at: date.toISOString().replace(".000Z", "Z") } : name);
+      const body = values(event.currentTarget, isCourse);
+      setBusy(true);
+      await save(body);
     } catch (reason) {
-      const message = reason instanceof Error && !(reason instanceof TypeError) ? reason.message : "Нет связи с сервером";
-      const duplicate = !task && message === "Такой курс уже есть";
-      setError({ field: duplicate ? "name" : "save", message: duplicate ? message :
-        message + ". Перед повтором проверь список." });
+      setError(reason instanceof ApiError ? reason : new ApiError(0, "network", "Нет связи с сервером"));
       setBusy(false);
     }
   }
-
-  return <dialog ref={ref} aria-labelledby="modal-heading" onCancel={e => busy ? e.preventDefault() : close()}>
-    <form onSubmit={submit} noValidate>
-      <header><h2 id="modal-heading">{task ? "Новая задача" : "Новый курс"}</h2>
-        <button type="button" disabled={busy} onClick={close} aria-label="Закрыть">×</button></header>
-      <label>Название
-        <input name="name" required disabled={busy} placeholder={task ? "Например, защита ЛР6" : "Например, математика"}
-          aria-invalid={error.field === "name"} aria-describedby={error.field === "name" ? "nameError" : undefined} />
-      </label>
-      {error.field === "name" && <ValidationState id="nameError" text={error.message} />}
-      {task && <>
-        <label>Курс<select name="course" disabled={busy} defaultValue={course || courses[0]?.id}>
-          {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select></label>
-        <label>Срок сдачи по местному времени
-          <input type="datetime-local" name="due" required disabled={busy}
-            aria-invalid={error.field === "due"} aria-describedby={error.field === "due" ? "dueError" : undefined} />
-        </label>
-        {error.field === "due" && <ValidationState id="dueError" text={error.message} />}
-      </>}
-      {error.field === "save" && <ValidationState id="saveError" text={error.message} />}
+  return <Modal open busy={busy} title={title} onClose={close}>
+    <form onSubmit={submit} noValidate aria-label={title} onChange={() => setError(undefined)}>
+      <Input name="name" label="Название" required disabled={busy} defaultValue={task?.title}
+        placeholder={isCourse ? "Например, математика" : "Например, защита ЛР7"}
+        error={error?.field === "name" || error?.field === "title" ? error.message : undefined} />
+      {!isCourse && <TaskFields {...props} busy={busy} error={error} />}
+      {error && !error.field && <span className="error" role="alert">{error.message}. Проверь список перед повтором.</span>}
       <div className="actions">
-        <button type="button" disabled={busy} onClick={close}>Отмена</button>
-        <button className="primary" disabled={busy}>{busy ? "Сохранение…" : task ? "Добавить задачу" : "Добавить курс"}</button>
+        <Button disabled={busy} onClick={close}>Отмена</Button>
+        <Button type="submit" variant="primary" loading={busy}>
+          {isCourse ? "Добавить курс" : task ? "Сохранить" : "Добавить задачу"}
+        </Button>
       </div>
     </form>
-  </dialog>;
+  </Modal>;
+}
+
+function TaskFields({ task, course, courses, busy, error }: Props & { busy: boolean; error?: ApiError }) {
+  return <>
+    <Select label="Курс" name="course" required disabled={busy}
+      error={error?.field === "course_id" ? error.message : undefined}
+      defaultValue={task?.course_id || course || courses[0]?.id}>
+      {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </Select>
+    <Input label="Срок сдачи" type="datetime-local" name="due" disabled={busy}
+      hint="Местное время. Можно оставить пустым." defaultValue={localTime(task?.due_at)}
+      error={error?.field === "due_at" ? error.message : undefined} />
+  </>;
 }
