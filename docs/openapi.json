@@ -1,0 +1,808 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Studyflow",
+    "version": "0.2.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Проверить сервис",
+        "description": "FR-002. Не обращается к БД.",
+        "operationId": "get_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Проверить сервис",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/courses": {
+      "post": {
+        "summary": "Добавить курс",
+        "description": "FR-003. Уникальное имя после обрезки пробелов.",
+        "operationId": "post_courses",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Добавить курс",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Course"
+                },
+                "example": {
+                  "id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                  "name": "Математика"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Некорректный JSON",
+                  "code": "invalid_json"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Такой курс уже есть",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Такой курс уже есть",
+                  "code": "course_exists"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CourseCreate"
+              },
+              "example": {
+                "name": "Математика"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Получить курсы",
+        "description": "FR-003. В порядке имени.",
+        "operationId": "get_courses",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Получить курсы",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Course"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                    "name": "Математика"
+                  }
+                ]
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "required": true,
+                "description": "Число записей до пагинации",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 1
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks": {
+      "post": {
+        "summary": "Добавить задачу",
+        "description": "FR-004. Срок с минутной точностью и зоной.",
+        "operationId": "post_tasks",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Добавить задачу",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                },
+                "example": {
+                  "id": "5d228175-03e4-4a00-9e61-785d33146a07",
+                  "course_id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                  "title": "Решить задачи",
+                  "due_at": "2027-01-12T10:00:00Z",
+                  "done": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Некорректный JSON",
+                  "code": "invalid_json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Курс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Курс не найден",
+                  "code": "course_not_found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              },
+              "example": {
+                "course_id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                "title": "Решить задачи",
+                "due_at": "2027-01-12T10:00:00Z"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Получить задачи",
+        "description": "FR-001. Фильтры совместны и необязательны. Сортировка по due_at, затем id, по возрастанию. Неизвестный курс даёт 404. За концом страницы возвращается пустой массив.",
+        "operationId": "get_tasks",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "62c446fc-68ae-4aeb-8857-2cf116930f5a"
+          },
+          {
+            "name": "done",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "example": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "example": 0
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Получить задачи",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Task"
+                  }
+                },
+                "example": [
+                  {
+                    "id": "5d228175-03e4-4a00-9e61-785d33146a07",
+                    "course_id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                    "title": "Решить задачи",
+                    "due_at": "2027-01-12T10:00:00Z",
+                    "done": false
+                  }
+                ]
+              }
+            },
+            "headers": {
+              "X-Total-Count": {
+                "required": true,
+                "description": "Число записей до пагинации",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "example": 1
+              }
+            }
+          },
+          "404": {
+            "description": "Курс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Курс не найден",
+                  "code": "course_not_found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tasks/{task_id}": {
+      "patch": {
+        "summary": "Отметить выполнение",
+        "description": "FR-005. Устанавливает флаг, повтор безопасен.",
+        "operationId": "patch_tasks",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "5d228175-03e4-4a00-9e61-785d33146a07"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Отметить выполнение",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                },
+                "example": {
+                  "id": "5d228175-03e4-4a00-9e61-785d33146a07",
+                  "course_id": "62c446fc-68ae-4aeb-8857-2cf116930f5a",
+                  "title": "Решить задачи",
+                  "due_at": "2027-01-12T10:00:00Z",
+                  "done": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный JSON",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Некорректный JSON",
+                  "code": "invalid_json"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Задача не найдена",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Задача не найдена",
+                  "code": "task_not_found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskUpdate"
+              },
+              "example": {
+                "done": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/summary": {
+      "get": {
+        "summary": "Получить сводку",
+        "description": "FR-006. Все задачи курса или всей базы. Сегодня и просрочено учитывают только открытые задачи, границы дня в UTC.",
+        "operationId": "get_summary",
+        "parameters": [
+          {
+            "name": "course_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "62c446fc-68ae-4aeb-8857-2cf116930f5a"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Получить сводку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                },
+                "example": {
+                  "total": 1,
+                  "completed": 1,
+                  "today": 0,
+                  "overdue": 0
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Курс не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Курс не найден",
+                  "code": "course_not_found"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Проверь данные",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Проверь данные",
+                  "code": "validation_failed"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CourseCreate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "Course": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "\\S"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "TaskCreate": {
+        "type": "object",
+        "properties": {
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "T[0-9]{2}:[0-9]{2}:00(Z|[+-][0-9]{2}:[0-9]{2})$"
+          }
+        },
+        "required": [
+          "course_id",
+          "title",
+          "due_at"
+        ],
+        "additionalProperties": false
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "course_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S"
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "T[0-9]{2}:[0-9]{2}:00(Z|[+-][0-9]{2}:[0-9]{2})$"
+          },
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "title",
+          "due_at",
+          "done"
+        ],
+        "additionalProperties": false
+      },
+      "TaskUpdate": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "done"
+        ],
+        "additionalProperties": false
+      },
+      "Summary": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "today": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "overdue": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "total",
+          "completed",
+          "today",
+          "overdue"
+        ],
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "code"
+        ],
+        "additionalProperties": false
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
