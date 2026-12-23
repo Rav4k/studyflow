@@ -118,7 +118,7 @@ def test_examples(client: TestClient) -> None:
         ("/api/courses", "post", {"name": "я" * 61}, 422, "validation_failed"),
         ("/api/summary?course_id=x", "get", None, 422, "validation_failed"),
         ("/api/tasks", "post", {**TASK, "due_at": "2027-01-01"}, 422, "validation_failed"),
-        ("/api/tasks", "post", {**TASK, "title": "а" * 121}, 422, "validation_failed"),
+        ("/api/tasks", "post", {**TASK, "title": "а" * 201}, 422, "validation_failed"),
         ("/api/tasks", "post", {**TASK, "title": " "}, 422, "validation_failed"),
         ("/api/tasks", "post", {**TASK, "done": True}, 422, "validation_failed"),
     ],

@@ -1,16 +1,20 @@
-"""Контракты обмена (FR-001–006)."""
+"""Входные и выходные схемы Studyflow."""
 
+import re
 from datetime import datetime, timezone
 from typing import Annotated
 from uuid import UUID
 
 from pydantic import (
+    AfterValidator,
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     StrictBool,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 
@@ -18,6 +22,25 @@ class Schema(BaseModel):
     """Отклонить неизвестные поля и разрешить чтение атрибутов ORM."""
 
     model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+
+def _minute(value: object) -> object:
+    if not isinstance(value, str) or not re.fullmatch(
+        r"\d{4}-\d\d-\d\dT\d\d:\d\d:00(Z|[+-]\d\d:\d\d)", value
+    ):
+        raise ValueError("Укажи срок с точностью до минуты")
+    return value
+
+
+def _utc(value: datetime) -> datetime:
+    try:
+        return value.astimezone(timezone.utc)
+    except OverflowError as error:
+        raise ValueError("Срок вне диапазона") from error
+
+
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+Deadline = Annotated[AwareDatetime, BeforeValidator(_minute), AfterValidator(_utc)]
 
 
 class CourseCreate(Schema):
@@ -29,38 +52,44 @@ class CourseOut(CourseCreate):
 
 
 class TaskCreate(Schema):
+    """Создать задачу с необязательным сроком (FR-004)."""
+
     course_id: UUID
-    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-    due_at: AwareDatetime
-
-    @field_validator("due_at", mode="before")
-    @classmethod
-    def check_time(cls, value: object) -> object:
-        """Принять ISO 8601 с нулевыми секундами и явной зоной (FR-004)."""
-        import re
-
-        if not isinstance(value, str) or not re.fullmatch(
-            r"\d{4}-\d\d-\d\dT\d\d:\d\d:00(Z|[+-]\d\d:\d\d)", value
-        ):
-            raise ValueError("Укажи срок с точностью до минуты")
-        return value
+    title: Title
+    due_at: Deadline | None = None
 
 
 class TaskUpdate(Schema):
-    done: StrictBool
+    """Отличить пропущенный ключ от снятия срока (FR-005, FR-007)."""
+
+    course_id: UUID | None = None
+    title: Title | None = None
+    due_at: Deadline | None = None
+    done: StrictBool | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def check_fields(cls, values: object) -> object:
+        """Разрешить null только для срока и отклонить пустую правку."""
+        if isinstance(values, dict) and (
+            not values or any(k != "due_at" and v is None for k, v in values.items())
+        ):
+            raise ValueError("Укажи изменяемые поля")
+        return values
 
 
-class TaskOut(TaskUpdate):
+class TaskOut(Schema):
     id: UUID
     course_id: UUID
     title: str
-    due_at: datetime
+    due_at: datetime | None
+    done: bool
 
     @field_validator("due_at")
     @classmethod
-    def utc(cls, value: datetime) -> datetime:
+    def utc(cls, value: datetime | None) -> datetime | None:
         """Восстановить зону времени после чтения SQLite."""
-        return value.replace(tzinfo=timezone.utc)
+        return value.replace(tzinfo=timezone.utc) if value else None
 
 
 class Summary(Schema):

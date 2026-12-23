@@ -8,8 +8,7 @@ from os import getenv
 class Settings:
     """Настройки, читаемые из переменных окружения."""
 
-    database_url: str = getenv("DATABASE_URL", "sqlite:///./studyflow.db")
-    secret_key: str = getenv("SECRET_KEY", "change-me-in-development")
+    database_url: str = getenv("DATABASE_URL", "sqlite:///./studyflow-lr7.db")
     log_level: str = getenv("LOG_LEVEL", "INFO")
 
 

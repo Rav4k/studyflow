@@ -48,7 +48,7 @@ def add_task(db: Session, data: TaskCreate) -> Task:
     """Проверить курс и привести срок к UTC (FR-004)."""
     require_course(db, data.course_id)
     try:
-        due = data.due_at.astimezone(timezone.utc).replace(tzinfo=None)
+        due = data.due_at.astimezone(timezone.utc).replace(tzinfo=None) if data.due_at else None
     except OverflowError as error:
         raise Problem(422, "validation_failed", "Срок вне диапазона") from error
     item = Task(course_id=data.course_id, title=data.title, due_at=due)
