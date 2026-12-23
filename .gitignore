@@ -26,3 +26,4 @@ dist/
 # OpenCode / Continue
 .opencode/sessions/
 .continue/index/
+.serena/
