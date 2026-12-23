@@ -66,16 +66,10 @@ def check_response(response: httpx.Response, operation: dict, status: int) -> No
 
 
 def test_examples(client: TestClient) -> None:
-    """Пройти все операции на примерах, связав UUID из POST (FR-001–006)."""
+    """Пройти все операции на примерах, связав UUID из POST (FR-001–011)."""
     ids = {}
     visited = set()
-    for path in [
-        "/api/health",
-        "/api/courses",
-        "/api/tasks",
-        "/api/tasks/{task_id}",
-        "/api/summary",
-    ]:
+    for path in PATHS:
         for method in ["post", "get", "patch"]:
             if method not in PATHS[path]:
                 continue
@@ -104,6 +98,13 @@ def test_examples(client: TestClient) -> None:
                 assert result == {"total": 1, "completed": 1, "overdue": 0, "today": 0}
             visited.add((path, method))
     path = "/api/tasks/{task_id}"
+    check_delete(client, ids, path)
+    visited.add((path, "delete"))
+    assert visited == {(path, m) for path, ops in PATHS.items() for m in ops}
+
+
+def check_delete(client: TestClient, ids: dict, path: str) -> None:
+    """Проверить пустой ответ и оба случая обращения после удаления (FR-011)."""
     url = path.format(**ids)
     deleted = client.delete(url)
     assert deleted.status_code == 204 and deleted.content == b""
@@ -112,8 +113,6 @@ def test_examples(client: TestClient) -> None:
         missing = client.request(method, url)
         check_response(missing, PATHS[path][method], 404)
         assert missing.json()["code"] == "task_not_found"
-    visited.add((path, "delete"))
-    assert visited == {(path, m) for path, ops in PATHS.items() for m in ops}
 
 
 @pytest.mark.parametrize(

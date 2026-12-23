@@ -29,7 +29,7 @@ export async function request<T>(method: string, path: string, { body, query, si
   signal?.addEventListener("abort", cancel, { once: true });
   const timer = setTimeout(cancel, 10000);
   try {
-    const url = base + path.slice(4) + (params.size ? "?" + params : "");
+    const url = base + path.replace(/^\/api\//, "/") + (params.size ? "?" + params : "");
     const response = await fetch(url, {
       method, signal: controller.signal, body: JSON.stringify(body),
       headers: body && { "Content-Type": "application/json" },

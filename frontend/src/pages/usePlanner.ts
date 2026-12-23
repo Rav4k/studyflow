@@ -43,15 +43,22 @@ export function usePlanner() {
   const [version, setVersion] = useState(0);
   const [page, go] = useState(0);
   const [filters, setFilters] = useState<Filters>({});
-  const [dialog, open] = useState<Dialog>();
-  const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState("");
-  const refresh = () => { setProblem(""); setVersion(v => v + 1); };
+  const reload = () => setVersion(v => v + 1);
   const change = (next: Filters) => { setFilters(next); go(0); };
   const lists = useLists(filters, page, version);
   useEffect(() => {
     if (lists.list && page && !lists.list.data.length) go(Math.max(0, Math.ceil(lists.list.total / pageSize) - 1));
   }, [lists.list, page]);
+
+  const actions = useActions(change, reload);
+  return { ...lists, ...actions, filters, change, page, go };
+}
+
+function useActions(change: (next: Filters) => void, reload: () => void) {
+  const [dialog, open] = useState<Dialog>();
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const refresh = () => { setProblem(""); reload(); };
 
   async function save(value: string | NewTask) {
     if (typeof value === "string") change({ course_id: (await api.postCourses({ name: value })).data.id });
@@ -80,5 +87,5 @@ export function usePlanner() {
       open(undefined);
     } finally { setPending(false); }
   }
-  return { ...lists, filters, change, dialog, open, pending, page, go, problem, refresh, save, action };
+  return { dialog, open, pending, problem, refresh, save, action };
 }
