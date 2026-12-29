@@ -47,10 +47,29 @@ it("FR-004 не отправляет пустое название и связы
   expect(screen.getByRole("alert").textContent).toContain("200");
   const field = screen.getByRole("textbox");
   fireEvent.change(field, { target: { value: "Домашняя работа" } });
+  submit.focus();
   fireEvent.click(submit);
   const error = await screen.findByText("Проверь название");
   expect(field.getAttribute("aria-describedby")).toBe(error.id);
+  expect(document.activeElement).toBe(field);
   expect(save).toHaveBeenCalledWith({ title: "Домашняя работа", course_id: "c", due_at: null });
+});
+
+it("FR-007 отличает незавершённый ввод даты от намеренного снятия срока", () => {
+  const save = vi.fn();
+  render(<TaskForm courses={courses} task={{ ...task, due_at: "2030-07-14T12:15:00Z" }}
+    save={save} close={vi.fn()} />);
+  const due = screen.getByLabelText<HTMLInputElement>("Срок сдачи");
+  fireEvent.change(due, { target: { value: "" } });
+  // В jsdom нет отдельных сегментов даты. При пропуске дня браузер выставляет badInput.
+  const partial = vi.spyOn(due.validity, "badInput", "get").mockReturnValue(true);
+  fireEvent.click(screen.getByText("Сохранить"));
+  expect(save).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(due);
+  expect(due.getAttribute("aria-describedby")).toBe(screen.getByRole("alert").id);
+  partial.mockRestore();
+  fireEvent.click(screen.getByText("Сохранить"));
+  expect(save).toHaveBeenCalledWith({ title: task.title, course_id: "c", due_at: null });
 });
 
 it("FR-006 отображает итог по курсу независимо от страницы", () => {

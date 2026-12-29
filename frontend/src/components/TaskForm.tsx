@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Course, NewTask, Task } from "../api/planner";
 import { ApiError } from "../api/http";
 import { localTime } from "../dates";
@@ -21,10 +21,12 @@ function values(form: HTMLFormElement, isCourse: boolean) {
     throw new ApiError(422, "validation_failed", "Введи от 1 до " + limit + " символов", "name");
   }
   if (isCourse) return name;
-  const raw = String(data.get("due") ?? "");
+  const due = form.querySelector<HTMLInputElement>('input[name="due"]')!;
+  const raw = due.value;
   const date = new Date(raw);
-  if (raw && (!Number.isFinite(date.getTime()) || date.getSeconds() || date.getMilliseconds() ||
-      localTime(date.toISOString()) !== raw)) {
+  // Незавершённый ввод и снятие срока дают одинаковое пустое value.
+  if (due.validity.badInput || (raw && (!Number.isFinite(date.getTime()) || date.getSeconds() ||
+      date.getMilliseconds() || localTime(date.toISOString()) !== raw))) {
     throw new ApiError(422, "validation_failed", "Проверь дату и время", "due_at");
   }
   return { title: name, course_id: String(data.get("course")),
@@ -36,6 +38,10 @@ export default function TaskForm(props: Props) {
   const { task, isCourse = false, close, save } = props;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError>();
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (error?.field) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [error]);
   const title = isCourse ? "Новый курс" : task ? "Изменить задачу" : "Новая задача";
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +56,7 @@ export default function TaskForm(props: Props) {
     }
   }
   return <Modal open busy={busy} title={title} onClose={close}>
-    <form onSubmit={submit} noValidate aria-label={title} onChange={() => setError(undefined)}>
+    <form ref={form} onSubmit={submit} noValidate aria-label={title} onChange={() => setError(undefined)}>
       <Input name="name" label="Название" required disabled={busy} defaultValue={task?.title}
         placeholder={isCourse ? "Например, математика" : "Например, защита ЛР7"}
         error={error?.field === "name" || error?.field === "title" ? error.message : undefined} />
