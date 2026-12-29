@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-29T21:06:48+05:00",
+  "python": "3.11.4",
+  "invalid_env": {
+    "exit": 1,
+    "indicator": "app_env"
+  },
+  "missing_secret": {
+    "exit": 1,
+    "indicator": "SECRET_KEY"
+  },
+  "clean_start": {
+    "status": "ok",
+    "version": "0.4.0",
+    "uptime_seconds": 0,
+    "timestamp": "2026-12-29T16:06:52.181554Z"
+  },
+  "local_smoke": "=== SMOKE PASSED ===",
+  "no_db": [
+    200,
+    503,
+    false
+  ],
+  "after_restore": 200,
+  "missing_path": [
+    404,
+    {
+      "detail": "Путь или метод недоступен",
+      "code": "http_error"
+    }
+  ],
+  "bad_method": [
+    405,
+    {
+      "detail": "Путь или метод недоступен",
+      "code": "http_error"
+    }
+  ],
+  "busy_port": {
+    "port": 57850,
+    "exit": 3,
+    "bind_error": true,
+    "first_alive": 200
+  },
+  "local_latency": {
+    "n": 100,
+    "status": 200,
+    "mean_ms": 10.065,
+    "median_ms": 5.211,
+    "p95_ms": 26.312
+  },
+  "dev_log_no_pii": "logcheck-6a0a865c3b03",
+  "traceback_503": true,
+  "compose_latency": {
+    "n": 100,
+    "status": 200,
+    "mean_ms": 8.459,
+    "median_ms": 7.002,
+    "p95_ms": 20.081
+  },
+  "production_log_no_pii": {
+    "timestamp": "2026-12-29T16:06:55.391793+00:00",
+    "level": "INFO",
+    "event": "request",
+    "request_id": "logcheck-f5b73364d219",
+    "method": "POST",
+    "path": "/api/tasks",
+    "status": 201,
+    "duration_ms": 51.651
+  }
+}
