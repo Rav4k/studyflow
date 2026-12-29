@@ -1,6 +1,7 @@
 # Studyflow · ЛР8
 
 - Корень studyflow-lr8, ветка feature/deploy от feature/implementation. [Запуск](README.md), [отчёт ЛР8](docs/report_LR8.md), [ЛР7](docs/reviews/lr7-report.md).
+- Публичный origin — [Rav4k/studyflow](https://github.com/Rav4k/studyflow). [GitHub Actions](https://github.com/Rav4k/studyflow/actions/workflows/ci.yml) проверяет исходники и два контейнера. [Печатная версия отчёта](docs/report_LR8.pdf).
 - На Windows «Запустить ЛР8.bat» запускает API на 8008 и Vite на 5178. Отдельная база studyflow-lr8.db. В Compose API на 8000, Nginx на 8080, том /data. Ключ production обязателен. Пример настроек в .env.example.
 - backend/main.py подключает docs/openapi.json, CORS и обработчики ошибок. backend/config.py читает окружение. Журналы в backend/observability.py. Живость и готовность в backend/api/health.py. Путь данных — backend/api/router.py → services/planner.py → repository/queries.py. Таблицы создаёт repository/database.py. Схемы и ограничения — backend/schemas и backend/models.
 - В frontend/src страница pages/TasksPage.tsx собирает компоненты, pages/usePlanner.ts управляет запросами и действиями. Стили — styles.css и styles/tokens.css. Из frontend команда npm run generate обновляет api/types.ts и api/client.ts. Обработка HTTP — api/http.ts.

@@ -1,5 +1,7 @@
 # Studyflow · ЛР8. Развёртывание и сопровождение
 
+[Отчёт в PDF](docs/report_LR8.pdf) · [Прогоны GitHub Actions](https://github.com/Rav4k/studyflow/actions/workflows/ci.yml) · [Проверка ЛР8 в облаке](https://github.com/Rav4k/studyflow/actions/runs/52623764767)
+
 [Отчёт ЛР8](docs/report_LR8.md) · [Результаты измерений](docs/reviews/lr8-observed.json) · [Проверки CI](docs/CI.md) · [Сопровождение](docs/MAINTENANCE.md) · [Инцидент](docs/incidents/INC-001.md) · [Ответы для защиты](docs/questions_LR8.md)
 
 Ветка `feature/deploy` продолжает ЛР7 от коммита `51bd43f`. Код обслуживает одного студента на личном компьютере. Авторизации нет. Не открывай доступ к портам из внешней сети.
@@ -23,6 +25,8 @@
 - **Агентная среда:** OpenCode (CLI + расширение VS Code), Continue.
 
 ## Быстрый старт в Windows
+
+Чтобы получить проект с историей, выполни в каталоге для новых проектов `git clone -b feature/deploy https://github.com/Rav4k/studyflow.git studyflow-lr8` и перейди в созданную папку. Если у тебя уже есть рабочая копия или распакованный архив, клонирование можно пропустить.
 
 Открой **Запустить ЛР8.bat**. Локальный вариант работает без Docker. Скрипт ждёт готовности БД и открывает [список задач](http://127.0.0.1:5178/). [Документация API](http://127.0.0.1:8008/docs) работает на порту 8008. Для остановки закрой окна Studyflow LR8 с API и Web.
 
