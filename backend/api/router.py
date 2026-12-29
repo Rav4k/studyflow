@@ -24,12 +24,6 @@ Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
 
 
-@router.get("/health")
-def health() -> dict[str, str]:
-    """Проверить работоспособность процесса (FR-002)."""
-    return {"status": "ok"}
-
-
 @router.get("/courses")
 def courses(db: Db, response: Response, limit: Limit = 20, offset: Offset = 0) -> list[CourseOut]:
     """Получить курсы (FR-003)."""

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "production"] = "development"
     secret_key: SecretStr = SecretStr("")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
-    database_url: str = Field("sqlite:///./studyflow-lr8.db", pattern=r"^sqlite:///.+")
+    database_url: str = Field("sqlite:///./studyflow-lr8.db", pattern=r"^sqlite:///[^:].*")
     api_prefix: str = Field("/api", pattern=r"^(/[A-Za-z0-9_-]+)+$")
     cors_origins: str = "http://127.0.0.1:5178,http://localhost:5178"
 

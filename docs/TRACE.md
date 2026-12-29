@@ -1,11 +1,11 @@
-# Матрица ЛР7
+# Матрица ЛР8
 
 Файлы относительно backend. Для краткости router — api/router.py, planner — services/planner.py, queries — repository/queries.py. Тесты расположены в backend/tests, tests и frontend/tests.
 
 | FR | Реализация | Проверка | Результат |
 |---|---|---|---|
 | FR-001 | router:48, planner:65, queries:30 | test_paging, test_filters_and_order, planner.test.tsx | Серверная пагинация и фильтры |
-| FR-002 | router:28 | test_smoke.py, test_internal_failure | Доступность проверяется без запроса к БД |
+| FR-002 | api/health.py, repository/database.py, observability.py | test_smoke.py, test_missing_database, test_internal_failure, test_request_logs | Живость, готовность, безопасная диагностика |
 | FR-003 | router:34,42, planner:29,42 | test_courses, test_rejected_changes_rollback | Уникальность, 409 и откат |
 | FR-004 | router:60, planner:56, `schemas/__init__.py`:63 | test_title, test_bad_input, test_create_edit_delete, planner.test.tsx | Название 1–200, срок необязателен, фокус на ошибке |
 | FR-005 | router:66, planner:93 | test_deadlines | Повтор PATCH безопасен |

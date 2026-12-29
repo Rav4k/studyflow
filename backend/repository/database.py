@@ -1,10 +1,13 @@
 """Подключение SQLite и время жизни сессии."""
 
 from collections.abc import Iterator
-from sqlite3 import Connection
+from contextlib import closing
+from pathlib import Path
+from sqlite3 import Connection, connect
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from backend.config import settings
 from backend.models import Base
@@ -19,12 +22,22 @@ def enable_keys(connection: Connection, _record: object) -> None:
 
 def make_engine(url: str) -> Engine:
     """Настроить SQLite одинаково для приложения и тестов (FR-003, FR-008)."""
-    instance = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
+    instance = create_engine(
+        url, connect_args={"check_same_thread": False}, hide_parameters=True, poolclass=NullPool
+    )
     event.listen(instance, "connect", enable_keys)
     return instance
 
 
 engine = make_engine(settings.database_url)
+
+
+def check_database() -> None:
+    """Проверить обе таблицы без создания пустой БД при потере файла (FR-002)."""
+    uri = Path(engine.url.database).resolve().as_uri() + "?mode=ro"
+    with closing(connect(uri, uri=True, timeout=1)) as connection:
+        connection.execute("SELECT id FROM courses LIMIT 0")
+        connection.execute("SELECT id FROM tasks LIMIT 0")
 
 
 def initialize() -> None:

@@ -1,5 +1,6 @@
 """Проверки контракта Studyflow по примерам OpenAPI."""
 
+import io
 import json
 from collections.abc import Iterator
 from datetime import datetime
@@ -11,6 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from backend.observability import handler, settings
 from backend.repository import database, queries
 
 SPEC = json.loads((Path(__file__).parents[2] / "docs/openapi.json").read_text(encoding="utf-8"))
@@ -53,7 +55,9 @@ def check_schema(data: object, schema: dict) -> None:
         assert UUID(data).version == 4
     if schema.get("format") == "date-time":
         assert data.endswith("Z")
-        assert datetime.fromisoformat(data.replace("Z", "+00:00")).second == 0
+        stamp = datetime.fromisoformat(data.replace("Z", "+00:00"))
+        if schema.get("title") != "Timestamp":
+            assert stamp.second == 0
 
 
 def check_response(response: httpx.Response, operation: dict, status: int) -> None:
@@ -223,4 +227,62 @@ def test_internal_failure(client: TestClient, monkeypatch: pytest.MonkeyPatch) -
     response = client.get("/api/courses")
     check_response(response, PATHS["/api/courses"]["get"], 500)
     assert "private" not in response.text
-    assert client.get("/api/health").json() == {"status": "ok"}
+    check_response(client.get("/api/health"), PATHS["/api/health"]["get"], 200)
+
+
+def test_missing_database(client: TestClient) -> None:
+    """Потеря файла БД должна менять только готовность, без создания пустой БД (FR-002)."""
+    path = Path(database.engine.url.database)
+    assert client.get("/api/health/ready").status_code == 200
+    database.engine.dispose()
+    moved = path.rename(path.with_suffix(".offline"))
+    try:
+        assert client.get("/api/health").status_code == 200
+        response = client.get("/api/health/ready")
+        check_response(response, PATHS["/api/health/ready"]["get"], 503)
+        assert not path.exists()
+    finally:
+        database.engine.dispose()
+        moved.replace(path)
+    assert client.get("/api/health/ready").status_code == 200
+
+
+def test_request_logs(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Сверить JSON-журнал с реальными запросами, включая непредвиденный сбой."""
+    stream = io.StringIO()
+    monkeypatch.setattr(handler, "stream", stream)
+    monkeypatch.setattr(settings, "app_env", "production")
+    course = client.post("/api/courses", json={"name": "Проверка"}).json()
+    title = "Иван Петров, ivan@example.com"
+    result = client.post(
+        "/api/tasks",
+        headers={"X-Request-ID": "demo-8"},
+        json={"title": title, "course_id": course["id"]},
+    )
+    assert result.status_code == 201 and result.headers["X-Request-ID"] == "demo-8"
+    response = client.get("/api/tasks", params={"q": title})
+    assert UUID(response.headers["X-Request-ID"]).version == 4
+
+    def fail(*args: object) -> None:
+        raise RuntimeError(title)
+
+    monkeypatch.setattr(queries, "courses", fail)
+    failure = client.get("/api/courses")
+    assert failure.status_code == 500
+    log = stream.getvalue()
+    assert all(value not in log for value in ("Иван", "ivan", "example.com"))
+    records = [json.loads(line) for line in log.splitlines()]
+    assert records[1]["request_id"] == "demo-8"
+    assert records[1]["method"] == "POST" and records[1]["status"] == 201
+    assert records[2]["path"] == "/api/tasks" and records[2]["duration_ms"] >= 0
+    assert records[3]["request_id"] == failure.headers["X-Request-ID"]
+    assert "RuntimeError" in records[3]["traceback"] and "fail" in records[3]["traceback"]
+
+
+@pytest.mark.parametrize(("method", "path", "status"), [("GET", "/x", 404), ("PUT", "/tasks", 405)])
+def test_http_errors(client: TestClient, method: str, path: str, status: int) -> None:
+    """Проверить формат ошибок и защиту от подмены идентификатора (FR-002)."""
+    response = client.request(method, "/api" + path, headers={"X-Request-ID": "invalid id"})
+    assert response.status_code == status
+    assert set(response.json()) == {"detail", "code"}
+    assert UUID(response.headers["X-Request-ID"]).version == 4

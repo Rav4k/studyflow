@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Studyflow",
-    "version": "0.3.0"
+    "version": "0.4.0"
   },
   "paths": {
     "/api/health": {
@@ -20,7 +20,10 @@
                   "$ref": "#/components/schemas/Health"
                 },
                 "example": {
-                  "status": "ok"
+                  "status": "ok",
+                  "version": "0.4.0",
+                  "uptime_seconds": 18,
+                  "timestamp": "2026-12-29T16:00:15Z"
                 }
               }
             }
@@ -801,6 +804,57 @@
           }
         }
       }
+    },
+    "/api/health/ready": {
+      "get": {
+        "summary": "Проверить готовность",
+        "description": "FR-002. Чтение таблиц SQLite без создания нового файла.",
+        "operationId": "get_readiness",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "База доступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ready"
+                },
+                "example": {
+                  "status": "ready"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "Внутренняя ошибка",
+                  "code": "internal_error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "База данных недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "detail": "База данных недоступна",
+                  "code": "database_unavailable"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -979,17 +1033,53 @@
         "additionalProperties": false
       },
       "Health": {
-        "type": "object",
+        "additionalProperties": false,
+        "description": "Состояние процесса независимо от доступности БД.",
         "properties": {
           "status": {
-            "type": "string",
-            "const": "ok"
+            "const": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "uptime_seconds": {
+            "minimum": 0,
+            "title": "Uptime Seconds",
+            "type": "integer"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "uptime_seconds",
+          "timestamp"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "Ready": {
+        "additionalProperties": false,
+        "description": "Успешная проверка хранилища.",
+        "properties": {
+          "status": {
+            "const": "ready",
+            "title": "Status",
+            "type": "string"
           }
         },
         "required": [
           "status"
         ],
-        "additionalProperties": false
+        "title": "Ready",
+        "type": "object"
       }
     }
   }

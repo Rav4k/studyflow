@@ -38,3 +38,7 @@ export function deleteTask(task_id: operations["delete_task"]["parameters"]["pat
 export function getSummary(query: operations["get_summary"]["parameters"]["query"], signal?: AbortSignal) {
   return request<Schema["Summary"]>("GET", "/api/summary", { query, signal });
 }
+
+export function getReadiness(signal?: AbortSignal) {
+  return request<Schema["Ready"]>("GET", "/api/health/ready", { signal });
+}
