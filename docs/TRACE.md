@@ -7,7 +7,7 @@
 | FR-001 | router:48, planner:65, queries:30 | test_paging, test_filters_and_order, planner.test.tsx | Серверная пагинация и фильтры |
 | FR-002 | router:28 | test_smoke.py, test_internal_failure | Доступность проверяется без запроса к БД |
 | FR-003 | router:34,42, planner:29,42 | test_courses, test_rejected_changes_rollback | Уникальность, 409 и откат |
-| FR-004 | router:60, planner:56, schemas/__init__.py:63 | test_title, test_bad_input, test_create_edit_delete, planner.test.tsx | Название 1–200, срок необязателен, фокус на ошибке |
+| FR-004 | router:60, planner:56, `schemas/__init__.py`:63 | test_title, test_bad_input, test_create_edit_delete, planner.test.tsx | Название 1–200, срок необязателен, фокус на ошибке |
 | FR-005 | router:66, planner:93 | test_deadlines | Повтор PATCH безопасен |
 | FR-006 | router:84, planner:109, queries:56 | test_deadlines, planner.test.tsx | Сутки UTC, ближайшие сроки |
 | FR-007 | router:66, planner:93, [форма](../frontend/src/components/TaskForm.tsx) | test_create_edit_delete, test_invalid_patch, planner.test.tsx | Правка, защита от неполной даты и снятие срока |
