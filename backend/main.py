@@ -7,10 +7,12 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from backend.api.router import router
+from backend.config import settings
 from backend.repository.database import initialize
 from backend.services.planner import Problem
 
@@ -23,9 +25,20 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Studyflow", version="0.3.0", lifespan=lifespan)
-app.include_router(router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[url.strip() for url in settings.cors_origins.split(",") if url.strip()],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Content-Type", "X-Request-ID"],
+    expose_headers=["X-Total-Count", "X-Request-ID"],
+)
+app.include_router(router, prefix=settings.api_prefix)
 contract = Path(__file__).resolve().parents[1] / "docs" / "openapi.json"
 app.openapi_schema = json.loads(contract.read_text(encoding="utf-8"))
+app.openapi_schema["paths"] = {
+    settings.api_prefix + path.removeprefix("/api"): operation
+    for path, operation in app.openapi_schema["paths"].items()
+}
 
 
 @app.exception_handler(Problem)

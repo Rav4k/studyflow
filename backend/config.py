@@ -1,15 +1,31 @@
 """Конфигурация приложения studyflow."""
 
-from dataclasses import dataclass
-from os import getenv
+from typing import Literal
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-@dataclass(frozen=True)
-class Settings:
-    """Настройки, читаемые из переменных окружения."""
+class Settings(BaseSettings):
+    """Проверить конфигурацию до открытия БД (FR-002)."""
 
-    database_url: str = getenv("DATABASE_URL", "sqlite:///./studyflow-lr7.db")
-    log_level: str = getenv("LOG_LEVEL", "INFO")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8-sig", extra="ignore", hide_input_in_errors=True
+    )
+    app_env: Literal["development", "production"] = "development"
+    secret_key: SecretStr = SecretStr("")
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    database_url: str = Field("sqlite:///./studyflow-lr8.db", pattern=r"^sqlite:///.+")
+    api_prefix: str = Field("/api", pattern=r"^(/[A-Za-z0-9_-]+)+$")
+    cors_origins: str = "http://127.0.0.1:5178,http://localhost:5178"
+
+    @model_validator(mode="after")
+    def require_secret(self) -> "Settings":
+        """Исключить запуск production с пустым или демонстрационным ключом."""
+        key = self.secret_key.get_secret_value().strip()
+        if self.app_env == "production" and key in {"", "change-me"}:
+            raise ValueError("SECRET_KEY обязателен в production. Задайте собственный ключ.")
+        return self
 
 
 settings = Settings()

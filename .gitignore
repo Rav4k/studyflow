@@ -16,6 +16,10 @@ dist/
 # Секреты
 .env
 .env.local
+.env.*
+!.env.example
+.coverage
+coverage.xml
 
 # Редактор и ОС
 .vscode/*

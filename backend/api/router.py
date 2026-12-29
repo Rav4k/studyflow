@@ -18,7 +18,7 @@ from backend.schemas import (
 )
 from backend.services import planner
 
-router = APIRouter(prefix="/api")
+router = APIRouter()
 Db = Annotated[Session, Depends(session)]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]
