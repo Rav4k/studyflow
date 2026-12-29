@@ -1,4 +1,8 @@
-# studyflow — учебный трекер дедлайнов
+# Studyflow · ЛР8. Развёртывание и сопровождение
+
+[Отчёт ЛР8](docs/report_LR8.md) · [Результаты измерений](docs/reviews/lr8-observed.json) · [Проверки CI](docs/CI.md) · [Сопровождение](docs/MAINTENANCE.md) · [Инцидент](docs/incidents/INC-001.md) · [Ответы для защиты](docs/questions_LR8.md)
+
+Ветка `feature/deploy` продолжает ЛР7 от коммита `51bd43f`. Код обслуживает одного студента на личном компьютере. Авторизации нет. Не открывай доступ к портам из внешней сети.
 
 Сквозной проект курса «AI-ориентированная разработка на базе OpenCode».
 ЛР5 создаёт минимально жизнеспособную основу: структуру каталогов,
@@ -6,33 +10,53 @@
 
 **ЛР7** · [Отчёт](docs/reviews/lr7-report.md) · [Проверка в браузере](docs/reviews/lr7-manual.md) · [Ревью сервера](docs/reviews/lr7-backend.md) · [Рефакторинг](docs/reviews/lr7-refactor.md) · [Контрольные вопросы](docs/questions_LR7.md)
 
-В этой версии можно искать, редактировать и удалять задания, снимать срок и просматривать ближайшие дедлайны. Проект в ветке feature/implementation. ЛР6 сохранена в master.
+В ЛР7 появились поиск, редактирование и удаление заданий, снятие срока и просмотр ближайших дедлайнов. Ветка ЛР7 — feature/implementation. ЛР6 сохранена в master.
 
 В ЛР6 реализованы курсы, задачи, выборка по сроку и статусу, сводка и
 сохранение в SQLite. [Отчёт](docs/report_LR6.md) · [Карта проекта](PROJECT_CONTEXT.md)
 
 ## Стек
 
-- **Бэкенд:** Python 3.10+, FastAPI, SQLAlchemy, Pydantic, SQLite.
+- **Бэкенд** — Python 3.11, FastAPI, SQLAlchemy, Pydantic Settings, SQLite.
 - **Фронтенд:** React 18, TypeScript (strict), Vite.
 - **Тесты и качество:** pytest, httpx, ruff.
 - **Агентная среда:** OpenCode (CLI + расширение VS Code), Continue.
 
 ## Быстрый старт в Windows
 
-На подготовленном компьютере открой файл **Запустить ЛР7.bat**. Он поднимает API на 8007 и интерфейс на 5177. Откроется http://127.0.0.1:5177/ . Окна Studyflow можно свернуть. Для остановки закрой оба окна ЛР7. Документация — http://127.0.0.1:8007/docs .
+Открой **Запустить ЛР8.bat**. Локальный вариант работает без Docker. Скрипт ждёт готовности БД и открывает [список задач](http://127.0.0.1:5178/). [Документация API](http://127.0.0.1:8008/docs) работает на порту 8008. Для остановки закрой окна Studyflow LR8 с API и Web.
 
-После распаковки архива на другом компьютере понадобятся Python 3.11 и Node.js с npm. Проверено на Node.js 24. В папке `studyflow-lr7` один раз выполни команды PowerShell.
+Для чистой установки понадобятся Python 3.11 и Node.js 22 или 24 с npm. В корне распакованного проекта один раз выполни команды PowerShell.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 Set-Location frontend
 npm.cmd ci
 Set-Location ..
 ```
 
-База studyflow-lr7.db создаётся автоматически. Сначала добавь курс, затем создай задачу. Старую БД ЛР6 подключать нельзя из-за различий ограничений SQL. В архиве есть исходные файлы, отчёты и история Git. Локальные базы, виртуальное окружение и node_modules исключены.
+Для одного API достаточно `requirements.txt`. Команда запуска из корня проекта в активной .venv — `python -m uvicorn backend.main:app --host 127.0.0.1 --port 8008 --no-access-log`. Во втором терминале открой frontend и выполни `npm run dev -- --host 127.0.0.1 --port 5178 --strictPort`. При первом запуске создаётся studyflow-lr8.db. Сначала добавь курс, затем создай задачу. Старые БД оставь в каталогах предыдущих работ.
+
+## Запуск в Docker Compose
+
+Открой Docker Desktop с Linux-контейнерами. В PowerShell из корня проекта запусти команды ниже. Ключ действует в этом окне, в файл он не записывается. Пустое значение в .env.example подходит только для разработки.
+
+```powershell
+$env:SECRET_KEY = [Guid]::NewGuid().ToString("N")
+docker compose up -d --build --wait
+docker compose ps
+curl.exe -fsS http://127.0.0.1:8000/api/health/ready
+```
+
+Открой [интерфейс](http://127.0.0.1:8080/) или [API](http://127.0.0.1:8000/docs). Для остановки выполни `docker compose down` в том же окне. Данные сохраняются на отдельном томе. У команд Compose должен быть задан SECRET_KEY, включая команды просмотра состояния и остановки. Если порт занят, перед запуском задай другой API_PORT или WEB_PORT в том же окружении.
+
+### Настройки
+
+Переменные среды имеют приоритет над .env. APP_ENV принимает development или production. В production ключ обязателен, шаблон change-me отклоняется. Этот параметр служит проверкой конфигурации, пользовательских сессий в проекте нет. LOG_LEVEL управляет подробностью журнала. DATABASE_URL указывает на файл SQLite. CORS_ORIGINS содержит адреса через запятую.
+
+Для ручного запуска с собственным префиксом укажи одинаковый путь в API_PREFIX и VITE_API_URL. Для отдельного домена VITE_API_URL должен заканчиваться префиксом API. API_TARGET задаёт адрес прокси Vite. После изменения настроек перезапусти оба процесса. Готовые BAT, Compose и smoke-сценарий рассчитаны на /api. В сборке Nginx и API работают с одного источника через /api.
 
 ## Проверки
 
@@ -52,7 +76,7 @@ npm.cmd run build
 Set-Location ..
 ```
 
-Контрактные и сервисные тесты входят в общий набор. Для отдельной проверки самого файла спецификации использовался установленный в системе `openapi-spec-validator` 0.9.0. Команда из корня проекта — `python -m openapi_spec_validator docs/openapi.json`. Для запуска приложения и тестов этот инструмент не требуется.
+Полный прогон в Git Bash — `bash scripts/check.sh`. Для проверки запущенного API на тестовой БД выполни `bash scripts/smoke.sh http://127.0.0.1:8008`. Скрипт оставляет один служебный курс, задачу удаляет. [Инструкция для CI](docs/CI.md) описывает проверки и условия запуска. Схемы FR-002 обновляются командой `python -m scripts.health_spec`, затем запусти `npm run generate` в frontend.
 
 ## Структура
 
@@ -71,7 +95,7 @@ opencode.json       конфигурация OpenCode
 
 - [AGENTS.md](AGENTS.md) — правила проекта для агента.
 - [docs/development-standards.md](docs/development-standards.md) — детальные стандарты разработки.
-- [docs/PRD.md](docs/PRD.md) — требования ЛР7 и [связь с проверками](docs/TRACE.md).
+- [docs/PRD.md](docs/PRD.md) — требования и [связь с проверками](docs/TRACE.md).
 - [docs/prompts.md](docs/prompts.md) — журнал промптов.
 - [docs/report_LR5.md](docs/report_LR5.md) — отчёт по ЛР5.
 - [docs/questions_LR6.md](docs/questions_LR6.md) — ответы на 16 контрольных вопросов.

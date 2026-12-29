@@ -9,10 +9,11 @@
 
 - Создание окружения: `python -m venv .venv`
 - Установка зависимостей:
-  - Windows: `.venv\Scripts\pip install -r requirements.txt`
-  - Linux/macOS: `.venv/bin/pip install -r requirements.txt`
-- Запуск бэкенда: `uvicorn backend.main:app --reload --port 8000`
-- Запуск фронтенда: `cd frontend && npm install && npm run dev`
+  - Windows: `.venv\Scripts\pip install -r requirements-dev.txt`
+  - Linux/macOS: `.venv/bin/pip install -r requirements-dev.txt`
+- Запуск бэкенда: `uvicorn backend.main:app --reload --port 8008 --no-access-log`
+- Запуск фронтенда: `cd frontend && npm ci && npm run dev -- --host 127.0.0.1 --port 5178`
+- Весь набор проверок ЛР8 в Bash: `bash scripts/check.sh`
 - Тесты: `pytest -q`
 - Линтер: `ruff check . && ruff format --check .`
 - Проверка типов фронтенда: `cd frontend && npx tsc --noEmit`

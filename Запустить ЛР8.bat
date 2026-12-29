@@ -1,32 +1,32 @@
 @echo off
 setlocal
 chcp 65001 >nul
-title Studyflow - LR7
+title Studyflow - LR8
 cd /d "%~dp0" || goto missing
-if exist "studyflow-lr7\backend\main.py" cd /d "studyflow-lr7" || goto missing
+if exist "studyflow-lr8\backend\main.py" cd /d "studyflow-lr8" || goto missing
 set "PY=%CD%\.venv\Scripts\python.exe"
 if not exist "%PY%" goto missing
 if not exist "frontend\node_modules\vite\bin\vite.js" goto missing
 where node.exe >nul 2>nul || goto missing
 
-set "API=http://127.0.0.1:8007"
-set "WEB=http://127.0.0.1:5177"
+set "API=http://127.0.0.1:8008"
+set "WEB=http://127.0.0.1:5178"
 set "API_TARGET=%API%"
-set "DATABASE_URL=sqlite:///./studyflow-lr7.db"
 
 echo Запускаю Studyflow...
 call :check "%API%/openapi.json" "Studyflow"
 if errorlevel 1 (
-    start "Studyflow - API" /min "%PY%" -m uvicorn backend.main:app --host 127.0.0.1 --port 8007 --no-access-log
+    start "Studyflow LR8 - API" /min "%PY%" -m uvicorn backend.main:app --host 127.0.0.1 --port 8008 --no-access-log
     call :wait "%API%/openapi.json" "Studyflow" || goto failed
 )
 
 call :check "%WEB%/" "Studyflow"
 if errorlevel 1 (
-    start "Studyflow - Web" /min /d "%CD%\frontend" node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5177 --strictPort
+    start "Studyflow LR8 - Web" /min /d "%CD%\frontend" node.exe node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5178 --strictPort
     call :wait "%WEB%/" "Studyflow" || goto failed
 )
-call :wait "%WEB%/api/health" "ok" || goto failed
+call :wait "%WEB%/api/health/ready" "ready" || goto failed
+if "%STUDYFLOW_NO_BROWSER%"=="1" exit /b 0
 start "" "%WEB%/"
 exit /b 0
 
@@ -42,11 +42,11 @@ exit /b 1
 exit /b %errorlevel%
 
 :missing
-echo Не найдены файлы проекта, Python или Node.js. Установи зависимости по README.md в папке studyflow-lr7.
+echo Не найдены файлы проекта, Python или Node.js. Установи зависимости по README.md в папке studyflow-lr8.
 goto error
 
 :failed
-echo Не удалось запустить Studyflow. Проверь окна API и Web и доступность портов 8007 и 5177.
+echo Не удалось запустить Studyflow. Проверь окна API и Web и доступность портов 8008 и 5178.
 :error
 pause
 exit /b 1
