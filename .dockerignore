@@ -1,0 +1,14 @@
+**
+!requirements.txt
+!backend/
+!backend/**/*.py
+backend/tests/
+**/__pycache__/
+!docs/
+docs/*
+!docs/openapi.json
+.git
+.venv
+.env*
+*.db
+node_modules
