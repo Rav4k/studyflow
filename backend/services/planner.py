@@ -14,7 +14,8 @@ from backend.schemas import CourseCreate, TaskCreate, TaskFilter, TaskUpdate
 class Problem(Exception):
     """Ошибка приложения, которую можно показать студенту."""
 
-    def __init__(self, status: int, code: str, detail: str):
+    def __init__(self, status: int, code: str, detail: str) -> None:
+        """Передать причину отказа в HTTP-слой (FR-001, FR-003, FR-004, FR-010)."""
         self.status, self.code, self.detail = status, code, detail
         super().__init__(detail)
 
@@ -45,6 +46,7 @@ def courses(db: Session, limit: int, offset: int) -> tuple[list[Course], int]:
 
 
 def _values(data: TaskCreate | TaskUpdate) -> dict:
+    """Сохранить только переданные поля и подготовить срок UTC для SQLite (FR-004, FR-007)."""
     values = data.model_dump(exclude_unset=True)
     if values.get("due_at"):
         values["due_at"] = values["due_at"].replace(tzinfo=None)
@@ -75,6 +77,7 @@ def tasks(db: Session, filters: TaskFilter) -> tuple[list[Task], int]:
 
 
 def _require_task(db: Session, key: UUID) -> Task:
+    """Вернуть задачу или сообщить о её отсутствии (FR-005, FR-007, FR-010, FR-011)."""
     item = queries.task(db, key)
     if item is None:
         raise Problem(404, "task_not_found", "Задача не найдена")
