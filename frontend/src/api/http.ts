@@ -2,7 +2,12 @@ import type { components } from "./types";
 
 const base = (import.meta.env.VITE_API_URL || "/api").replace(/\/$/, "");
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public field?: string) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+    public field?: string,
+  ) {
     super(message);
   }
 }
@@ -12,11 +17,16 @@ function problem(status: number, error: components["schemas"]["Error"] | null) {
   const parts = /^(name|title|course_id|due_at): (.+)$/.exec(detail);
   const fields: Record<string, string> = { course_exists: "name", course_not_found: "course_id" };
   const code = error?.code || "network";
-  const fallback = status === 404 ? "Не найдено" : status === 422 ? "Проверь данные" : "Нет связи с сервером";
+  const fallback =
+    status === 404 ? "Не найдено" : status === 422 ? "Проверь данные" : "Нет связи с сервером";
   return new ApiError(status, code, parts?.[2] || detail || fallback, parts?.[1] || fields[code]);
 }
 
-interface Options { signal?: AbortSignal; body?: object; query?: Record<string, unknown> }
+interface Options {
+  signal?: AbortSignal;
+  body?: object;
+  query?: Record<string, unknown>;
+}
 
 export async function request<T>(method: string, path: string, { body, query, signal }: Options) {
   const params = new URLSearchParams();
@@ -31,7 +41,9 @@ export async function request<T>(method: string, path: string, { body, query, si
   try {
     const url = base + path.replace(/^\/api\//, "/") + (params.size ? "?" + params : "");
     const response = await fetch(url, {
-      method, signal: controller.signal, body: JSON.stringify(body),
+      method,
+      signal: controller.signal,
+      body: JSON.stringify(body),
       headers: body && { "Content-Type": "application/json" },
     });
     const data = response.status === 204 ? undefined : await response.json().catch(() => null);

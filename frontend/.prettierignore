@@ -1,0 +1,4 @@
+dist/
+# Файлы создаёт npm run generate из OpenAPI
+src/api/types.ts
+src/api/client.ts

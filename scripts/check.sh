@@ -10,8 +10,8 @@ fi
 echo '1. Ruff'
 ruff check .
 ruff format --check .
-echo '2. TypeScript'
-(cd frontend && npm run lint && npx tsc --noEmit)
+echo '2. ESLint, Prettier, TypeScript'
+(cd frontend && npm run lint && npm run format:check && npx tsc --noEmit)
 echo '3. Backend'
 python -m coverage run --source=backend --omit='*/tests/*' -m pytest -q -o addopts= --no-header
 python -m coverage report --fail-under=85

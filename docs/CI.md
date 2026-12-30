@@ -4,7 +4,7 @@
 
 ## Как повторить
 
-Подготовь Python 3.11, Node 22 и Git Bash. В Windows создай окружение через `py -3.11 -m venv .venv` и активируй командой `source .venv/Scripts/activate`. В Linux используй `python3.11 -m venv .venv` и `source .venv/bin/activate`. Далее из корня проекта выполни команды в Bash.
+Для повторения проверки в CI подготовь Python 3.12, Node 22 и Git Bash. Локально также проверен Python 3.11. В Windows создай окружение через `py -3.12 -m venv .venv` и активируй командой `source .venv/Scripts/activate`. В Linux используй `python3.12 -m venv .venv` и `source .venv/bin/activate`. Далее из корня проекта выполни команды в Bash.
 
 ```bash
 python -m pip install -r requirements-dev.txt
@@ -16,7 +16,7 @@ bash scripts/check.sh
 | Этап | Условие успеха |
 |---|---|
 | Стиль | Ruff не находит нарушений и не предлагает переформатирование |
-| Типы | npm run lint и npx tsc --noEmit завершаются с кодом 0. В этом проекте lint также вызывает TypeScript |
+| Типы | ESLint через npm run lint, Prettier через npm run format:check и отдельная проверка npx tsc --noEmit |
 | Сервер | Весь набор pytest проходит, покрытие исполняемых строк backend без тестов не ниже 85% |
 | Клиент | Проходят Vitest и сборка Vite |
 | Контракт | Отдельный запуск test_contract.py проверяет HTTP-ответы, включая потерю БД |
@@ -59,3 +59,10 @@ docker compose down
 Архив openapi-spec (ID 18186558810) скачан из Actions. В нём один файл openapi.json размером 31 997 байт. Его содержимое побайтово совпало с docs/openapi.json в проверенном коммите. Контрольная сумма SHA-256 — `abd02b47bcb024b89badf22959c204ea7e1989fbd068453767075265b69f4960`.
 
 Для проверки следующих версий открой [историю запусков](https://github.com/Rav4k/studyflow/actions/workflows/ci.yml), выбери нужный коммит и проверь оба задания. В первом прогоне GitHub предупредил о старой среде выполнения служебных действий. В следующей редакции workflow использованы версии v6 для checkout, setup-python, setup-node и upload-artifact. Для сборки самого клиента сохранён Node.js 22.
+
+
+## Повторная сверка 30 декабря
+
+Исходный [запуск исправленного workflow](https://github.com/Rav4k/studyflow/actions/runs/52624479862) для `1b971e7` завершился успешно. После сверки с курсом среда CI и образ API переведены на Python 3.12. В локальном прогоне `scripts/check.sh` прошли раздельные проверки ESLint, Prettier, TypeScript, тесты, сборка и проверка OpenAPI. В изолированном контейнере с Python 3.12.15 прошли 54 серверных теста. Проверки через API и Nginx завершились сообщением `SMOKE PASSED`.
+
+Для текущего состояния ветки смотри [прогоны feature/deploy](https://github.com/Rav4k/studyflow/actions/workflows/ci.yml?query=branch%3Afeature%2Fdeploy) и сверяй идентификатор коммита.

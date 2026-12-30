@@ -5,8 +5,11 @@ import { Badge, Button, Card, Input, Modal, Select } from "../src/components/ui"
 
 it("Button передаёт клик и блокирует повтор при disabled и loading", () => {
   const click = vi.fn();
-  const draw = (disabled: boolean, loading: boolean) =>
-    <Button disabled={disabled} loading={loading} onClick={click}>Далее</Button>;
+  const draw = (disabled: boolean, loading: boolean) => (
+    <Button disabled={disabled} loading={loading} onClick={click}>
+      Далее
+    </Button>
+  );
   const view = render(draw(false, false));
   const button = screen.getByRole("button");
   fireEvent.click(button);
@@ -33,9 +36,11 @@ it("Input связывает подпись, значение, подсказк�
 
 it("Modal открывается, фокусирует поле, обрабатывает отмену и фон", () => {
   const close = vi.fn();
-  const draw = (open: boolean) => <Modal open={open} title="Курс" onClose={close}>
-    <Input label="Название" />
-  </Modal>;
+  const draw = (open: boolean) => (
+    <Modal open={open} title="Курс" onClose={close}>
+      <Input label="Название" />
+    </Modal>
+  );
   const view = render(draw(false));
   expect(screen.queryByRole("dialog")).toBeNull();
   view.rerender(draw(true));
@@ -49,8 +54,14 @@ it("Modal открывается, фокусирует поле, обрабат�
 });
 
 it("Карточка, статус и выбор курса доступны по подписи", () => {
-  render(<Card aria-label="Курсы"><Badge tone="success">Сдано</Badge>
-    <Select label="Курс" disabled><option>Физика</option></Select></Card>);
+  render(
+    <Card aria-label="Курсы">
+      <Badge tone="success">Сдано</Badge>
+      <Select label="Курс" disabled>
+        <option>Физика</option>
+      </Select>
+    </Card>,
+  );
   expect(screen.getByRole("region", { name: "Курсы" }).textContent).toContain("Сдано");
   expect(screen.getByRole<HTMLSelectElement>("combobox").disabled).toBe(true);
 });

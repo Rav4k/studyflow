@@ -14,24 +14,42 @@ for (const [path, methods] of Object.entries(spec.paths)) {
     const shape = success.content?.["application/json"].schema;
     const entity = (shape?.items ?? shape)?.$ref.split("/").pop();
     const result = entity ? 'Schema["' + entity + '"]' + (shape.items ? "[]" : "") : "void";
-    const args = [], options = [];
+    const args = [],
+      options = [];
     let url = JSON.stringify(path);
-    for (const p of op.parameters.filter(p => p.in === "path")) {
-      args.push(p.name + ': operations["' + op.operationId + '"]["parameters"]["path"]["' + p.name + '"]');
-      url = url.replace("{" + p.name + '}"', '" + encodeURIComponent(' + p.name + ')');
+    for (const p of op.parameters.filter((p) => p.in === "path")) {
+      args.push(
+        p.name + ': operations["' + op.operationId + '"]["parameters"]["path"]["' + p.name + '"]',
+      );
+      url = url.replace("{" + p.name + '}"', '" + encodeURIComponent(' + p.name + ")");
     }
-    if (op.parameters.some(p => p.in === "query")) {
+    if (op.parameters.some((p) => p.in === "query")) {
       args.push('query: operations["' + op.operationId + '"]["parameters"]["query"]');
       options.push("query");
     }
     if (op.requestBody) {
-      args.push('body: Schema["' + op.requestBody.content["application/json"].schema.$ref.split("/").pop() + '"]');
+      args.push(
+        'body: Schema["' +
+          op.requestBody.content["application/json"].schema.$ref.split("/").pop() +
+          '"]',
+      );
       options.push("body");
     }
     args.push("signal?: AbortSignal");
-    lines.push("", "export function " + name + "(" + args.join(", ") + ") {",
-      '  return request<' + result + '>("' + method.toUpperCase() + '", ' + url +
-      ', { ' + [...options, "signal"].join(", ") + " });", "}");
+    lines.push(
+      "",
+      "export function " + name + "(" + args.join(", ") + ") {",
+      "  return request<" +
+        result +
+        '>("' +
+        method.toUpperCase() +
+        '", ' +
+        url +
+        ", { " +
+        [...options, "signal"].join(", ") +
+        " });",
+      "}",
+    );
   }
 }
 writeFileSync("src/api/client.ts", lines.join("\n") + "\n");
