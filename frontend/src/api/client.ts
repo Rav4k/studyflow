@@ -14,7 +14,9 @@ async function request<T>(path: string, init?: RequestInit) {
 
 async function write<T>(path: string, body: object, method = "POST") {
   const result = await request<T>(path, {
-    method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
   });
   return result.data;
 }
@@ -22,13 +24,20 @@ async function write<T>(path: string, body: object, method = "POST") {
 export async function courses(signal: AbortSignal) {
   const all: Course[] = [];
   while (true) {
-    const { data, total } = await request<Course[]>("/courses?limit=100&offset=" + all.length, { signal });
+    const { data, total } = await request<Course[]>("/courses?limit=100&offset=" + all.length, {
+      signal,
+    });
     all.push(...data);
     if (!data.length || all.length >= total) return all;
   }
 }
 
-export async function tasks(course: string, status: Status, page: number, signal: AbortSignal): Promise<Page<Task>> {
+export async function tasks(
+  course: string,
+  status: Status,
+  page: number,
+  signal: AbortSignal,
+): Promise<Page<Task>> {
   const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize) });
   if (course) params.set("course_id", course);
   if (status) params.set("done", status);
@@ -43,4 +52,5 @@ export async function summary(course: string, signal: AbortSignal) {
 
 export const addCourse = (name: string) => write<Course>("/courses", { name });
 export const addTask = (task: NewTask) => write<Task>("/tasks", task);
-export const setDone = (id: string, done: boolean) => write<Task>("/tasks/" + id, { done }, "PATCH");
+export const setDone = (id: string, done: boolean) =>
+  write<Task>("/tasks/" + id, { done }, "PATCH");

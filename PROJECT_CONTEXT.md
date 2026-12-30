@@ -6,3 +6,5 @@
 - В frontend запустить `npm ci`, затем `npm run dev`. Vite проксирует /api к API_TARGET. Страница — src/pages/TasksPage.tsx, клиент — src/api/client.ts, типы — src/api/types.ts. Макеты — docs/SCREENS.md.
 - Из корня в активной .venv — `ruff check .`, `ruff format --check .`, `python -m pytest -q`. Контрактные тесты находятся в backend/tests/test_contract.py, базовые — в tests/test_smoke.py. Валидатор из задания запускается отдельно через `python -m openapi_spec_validator docs/openapi.json`. Из frontend — `npm run build`.
 - Сроки внутри SQLite в UTC, формы используют местное время. Сводка учитывает курс и не зависит от пагинации и фильтра done. Перенос, поиск и напоминания исключены из этой версии.
+
+- [ЛР5](docs/report_LR5.md) и [общий журнал](docs/prompts.md). В frontend команда `npm run lint` выполняет ESLint, `npm run format:check` проверяет Prettier, `npm run build` проверяет типы и собирает Vite.

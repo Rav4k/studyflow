@@ -3,7 +3,10 @@ import type { Course, Mode, NewTask } from "../api/types";
 import { ValidationState } from "./States";
 
 interface Props {
-  mode: Mode; courses: Course[]; course: string; close: () => void;
+  mode: Mode;
+  courses: Course[];
+  course: string;
+  close: () => void;
   save: (value: string | NewTask) => Promise<void>;
 }
 
@@ -35,41 +38,90 @@ export default function TaskForm({ mode, courses, course, close, save }: Props) 
     }
     setBusy(true);
     try {
-      await save(task ? { title: name, course_id: String(data.get("course")),
-        due_at: date.toISOString().replace(".000Z", "Z") } : name);
+      await save(
+        task
+          ? {
+              title: name,
+              course_id: String(data.get("course")),
+              due_at: date.toISOString().replace(".000Z", "Z"),
+            }
+          : name,
+      );
     } catch (reason) {
-      const message = reason instanceof Error && !(reason instanceof TypeError) ? reason.message : "Нет связи с сервером";
+      const message =
+        reason instanceof Error && !(reason instanceof TypeError)
+          ? reason.message
+          : "Нет связи с сервером";
       const duplicate = !task && message === "Такой курс уже есть";
-      setError({ field: duplicate ? "name" : "save", message: duplicate ? message :
-        message + ". Перед повтором проверь список." });
+      setError({
+        field: duplicate ? "name" : "save",
+        message: duplicate ? message : message + ". Перед повтором проверь список.",
+      });
       setBusy(false);
     }
   }
 
-  return <dialog ref={ref} aria-labelledby="modal-heading" onCancel={e => busy ? e.preventDefault() : close()}>
-    <form onSubmit={submit} noValidate>
-      <header><h2 id="modal-heading">{task ? "Новая задача" : "Новый курс"}</h2>
-        <button type="button" disabled={busy} onClick={close} aria-label="Закрыть">×</button></header>
-      <label>Название
-        <input name="name" required disabled={busy} placeholder={task ? "Например, защита ЛР6" : "Например, математика"}
-          aria-invalid={error.field === "name"} aria-describedby={error.field === "name" ? "nameError" : undefined} />
-      </label>
-      {error.field === "name" && <ValidationState id="nameError" text={error.message} />}
-      {task && <>
-        <label>Курс<select name="course" disabled={busy} defaultValue={course || courses[0]?.id}>
-          {courses.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select></label>
-        <label>Срок сдачи по местному времени
-          <input type="datetime-local" name="due" required disabled={busy}
-            aria-invalid={error.field === "due"} aria-describedby={error.field === "due" ? "dueError" : undefined} />
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="modal-heading"
+      onCancel={(e) => (busy ? e.preventDefault() : close())}
+    >
+      <form onSubmit={submit} noValidate>
+        <header>
+          <h2 id="modal-heading">{task ? "Новая задача" : "Новый курс"}</h2>
+          <button type="button" disabled={busy} onClick={close} aria-label="Закрыть">
+            ×
+          </button>
+        </header>
+        <label>
+          Название
+          <input
+            name="name"
+            required
+            disabled={busy}
+            placeholder={task ? "Например, защита ЛР6" : "Например, математика"}
+            aria-invalid={error.field === "name"}
+            aria-describedby={error.field === "name" ? "nameError" : undefined}
+          />
         </label>
-        {error.field === "due" && <ValidationState id="dueError" text={error.message} />}
-      </>}
-      {error.field === "save" && <ValidationState id="saveError" text={error.message} />}
-      <div className="actions">
-        <button type="button" disabled={busy} onClick={close}>Отмена</button>
-        <button className="primary" disabled={busy}>{busy ? "Сохранение…" : task ? "Добавить задачу" : "Добавить курс"}</button>
-      </div>
-    </form>
-  </dialog>;
+        {error.field === "name" && <ValidationState id="nameError" text={error.message} />}
+        {task && (
+          <>
+            <label>
+              Курс
+              <select name="course" disabled={busy} defaultValue={course || courses[0]?.id}>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Срок сдачи по местному времени
+              <input
+                type="datetime-local"
+                name="due"
+                required
+                disabled={busy}
+                aria-invalid={error.field === "due"}
+                aria-describedby={error.field === "due" ? "dueError" : undefined}
+              />
+            </label>
+            {error.field === "due" && <ValidationState id="dueError" text={error.message} />}
+          </>
+        )}
+        {error.field === "save" && <ValidationState id="saveError" text={error.message} />}
+        <div className="actions">
+          <button type="button" disabled={busy} onClick={close}>
+            Отмена
+          </button>
+          <button className="primary" disabled={busy}>
+            {busy ? "Сохранение…" : task ? "Добавить задачу" : "Добавить курс"}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
 }
