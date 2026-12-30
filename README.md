@@ -4,29 +4,33 @@
 ЛР5 создаёт минимально жизнеспособную основу: структуру каталогов,
 правила для агента, конфигурацию OpenCode, команду, субагента и навык.
 
+[Отчёт ЛР5](docs/report_LR5.md) · [Журнал промптов](docs/prompts.md) · [16 вопросов для защиты](docs/questions_LR5.md)
+
 ## Стек
 
-- **Бэкенд:** Python 3.10+, FastAPI, SQLAlchemy, Pydantic, SQLite.
+- **Бэкенд:** Python 3.12 (локально также проверен 3.11), FastAPI, SQLAlchemy, Pydantic, SQLite.
 - **Фронтенд:** React 18, TypeScript (strict), Vite.
-- **Тесты и качество:** pytest, httpx, ruff.
+- **Тесты и качество:** pytest, httpx, Ruff, ESLint, Prettier.
 - **Агентная среда:** OpenCode (CLI + расширение VS Code), Continue.
 
 ## Быстрый старт
 
 ```bash
-python -m venv .venv
+py -3.12 -m venv .venv
+# Для Python 3.11 под Windows замени -3.12 на -3.11.
 # Windows
 .venv\Scripts\pip install -r requirements.txt
 # Linux/macOS
+# python3.12 -m venv .venv
 # .venv/bin/pip install -r requirements.txt
 
-uvicorn backend.main:app --reload --port 8000
+.venv\Scripts\python.exe -m uvicorn backend.main:app --reload --port 8000
 ```
 
-Проверка:
+В активированном окружении выполни проверку.
 
 ```bash
-pytest -q
+python -m pytest -q
 ruff check . && ruff format --check .
 ```
 
@@ -34,9 +38,14 @@ ruff check . && ruff format --check .
 
 ```bash
 cd frontend
-npm install
+npm ci
+npm run lint
+npm run format:check
+npm run build
 npm run dev
 ```
+
+После запуска открой адрес Vite. В ЛР5 экран показывает название проекта. Для FR-002 проверь [ответ API](http://127.0.0.1:8000/api/health). Список задач добавлен в ЛР6.
 
 ## Структура
 
@@ -58,3 +67,12 @@ opencode.json       конфигурация OpenCode
 - [docs/PRD.md](docs/PRD.md) — черновик требований (расширяется в ЛР6).
 - [docs/prompts.md](docs/prompts.md) — журнал промптов.
 - [docs/report_LR5.md](docs/report_LR5.md) — отчёт по ЛР5.
+
+
+## Инструменты ЛР5
+
+В OpenCode проверь `opencode --version`, `opencode models` и `opencode debug config`. Для VS Code нужны расширения `sst-dev.opencode` и `Continue.continue`. Команда OpenCode в редакторе открывает терминал и запускает `opencode` из PATH.
+
+[Профиль Continue](.continue/config.yaml) рассчитан на локальный Ollama. На подготовленном компьютере после остановки контейнера выполни `docker start studyflow-ollama`. Для проверки списка моделей используй `docker exec studyflow-ollama ollama list`. Остановить сервис можно командой `docker stop studyflow-ollama`.
+
+На другом компьютере с Ollama загрузи `ollama pull qwen3:1.7b` и `ollama pull qwen2.5-coder:1.5b`. В локальной конфигурации Continue выбери модели из раздела models профиля. Существующие настройки сохрани. Для работы самого трекера модели и расширения не нужны.

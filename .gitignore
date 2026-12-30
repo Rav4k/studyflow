@@ -16,6 +16,8 @@ dist/
 # Секреты
 .env
 .env.local
+.env.*
+!.env.example
 
 # Редактор и ОС
 .vscode/*
@@ -26,3 +28,4 @@ dist/
 # OpenCode / Continue
 .opencode/sessions/
 .continue/index/
+.serena/
