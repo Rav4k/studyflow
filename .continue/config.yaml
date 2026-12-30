@@ -4,14 +4,16 @@ schema: v1
 
 models:
   # Основная модель для Agent и Chat — нужна поддержка вызова инструментов.
-  - name: Qwen3-Coder 30B
+  - name: Qwen3 1.7B
     provider: ollama
-    model: qwen3-coder:30b
+    apiBase: http://127.0.0.1:11434
+    model: qwen3:1.7b
     roles: [chat, edit, apply]
     capabilities: [tool_use]
     defaultCompletionOptions:
-      contextLength: 32768
-      maxTokens: 4096
+      contextLength: 8192
+      maxTokens: 2048
+      reasoning: false
       temperature: 0.2
     requestOptions:
       timeout: 300000
@@ -20,6 +22,7 @@ models:
   # подсказок избыточна: она медленнее и расходует ресурсы без выигрыша.
   - name: Qwen2.5-Coder 1.5B
     provider: ollama
+    apiBase: http://127.0.0.1:11434
     model: qwen2.5-coder:1.5b
     roles: [autocomplete]
     autocompleteOptions:
@@ -42,7 +45,7 @@ context:
   - provider: terminal
 
 rules:
-  - file://.continue/rules/python-style.md
+  - "Соблюдай AGENTS.md и .continue/rules/python-style.md текущего проекта."
 
 prompts:
   - name: review

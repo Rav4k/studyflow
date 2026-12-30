@@ -9,8 +9,21 @@ import { ApiError } from "../src/api/http";
 
 const courses = [{ name: "Физика", id: "c" }];
 const task = { id: "a", course_id: "c", title: "Закон Ома", done: false, due_at: null };
-const table = { items: [task], total: 1, page: 0, courses, pending: false, filtered: false,
-  loading: false, retry: vi.fn(), empty: vi.fn(), go: vi.fn(), edit: vi.fn(), remove: vi.fn(), toggle: vi.fn() };
+const table = {
+  items: [task],
+  total: 1,
+  page: 0,
+  courses,
+  pending: false,
+  filtered: false,
+  loading: false,
+  retry: vi.fn(),
+  empty: vi.fn(),
+  go: vi.fn(),
+  edit: vi.fn(),
+  remove: vi.fn(),
+  toggle: vi.fn(),
+};
 
 it("FR-001 показывает данные и правильный элемент для изменения", () => {
   render(<TaskTable {...table} />);
@@ -39,7 +52,9 @@ it("FR-001 передаёт курс и статус, сохраняя поис�
 });
 
 it("FR-004 не отправляет пустое название и связывает серверную ошибку с полем", async () => {
-  const save = vi.fn().mockRejectedValue(new ApiError(422, "validation_failed", "Проверь название", "title"));
+  const save = vi
+    .fn()
+    .mockRejectedValue(new ApiError(422, "validation_failed", "Проверь название", "title"));
   render(<TaskForm courses={courses} save={save} close={vi.fn()} />);
   const submit = screen.getByText("Добавить задачу");
   fireEvent.click(submit);
@@ -57,8 +72,14 @@ it("FR-004 не отправляет пустое название и связы
 
 it("FR-007 отличает незавершённый ввод даты от намеренного снятия срока", () => {
   const save = vi.fn();
-  render(<TaskForm courses={courses} task={{ ...task, due_at: "2030-07-14T12:15:00Z" }}
-    save={save} close={vi.fn()} />);
+  render(
+    <TaskForm
+      courses={courses}
+      task={{ ...task, due_at: "2030-07-14T12:15:00Z" }}
+      save={save}
+      close={vi.fn()}
+    />,
+  );
   const due = screen.getByLabelText<HTMLInputElement>("Срок сдачи");
   fireEvent.change(due, { target: { value: "" } });
   // В jsdom нет отдельных сегментов даты. При пропуске дня браузер выставляет badInput.
@@ -73,10 +94,21 @@ it("FR-007 отличает незавершённый ввод даты от н
 });
 
 it("FR-006 отображает итог по курсу независимо от страницы", () => {
-  render(<Overview stats={{ total: 50, completed: 11, overdue: 3, today: 2 }}
-    next={[{ ...task, due_at: "2030-01-01T10:00:00Z" }]} failed={false} retry={vi.fn()} />);
+  render(
+    <Overview
+      stats={{ total: 50, completed: 11, overdue: 3, today: 2 }}
+      next={[{ ...task, due_at: "2030-01-01T10:00:00Z" }]}
+      failed={false}
+      retry={vi.fn()}
+    />,
+  );
   const stats = within(screen.getByRole("region", { name: /Сводка/ }));
-  expect(stats.getAllByRole("definition").map(e => e.textContent)).toEqual(["50","2","3","11"]);
+  expect(stats.getAllByRole("definition").map((e) => e.textContent)).toEqual([
+    "50",
+    "2",
+    "3",
+    "11",
+  ]);
   expect(screen.getByText("Закон Ома")).toBeTruthy();
 });
 

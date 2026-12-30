@@ -6,3 +6,5 @@
 - В frontend/src страница pages/TasksPage.tsx собирает компоненты, pages/usePlanner.ts управляет запросами и действиями. Стили — styles.css и styles/tokens.css. Из frontend команда npm run generate обновляет api/types.ts и api/client.ts. Обработка HTTP — api/http.ts.
 - Из корня в активной .venv — ruff check ., ruff format --check ., python -m pytest -q. Тесты в backend/tests и tests. В frontend — npm run lint, npm test, npm run build, npm run contrast. Для независимой проверки спецификации вне .venv использован системный Python с openapi-spec-validator (см. [README](README.md)).
 - [Требования](docs/PRD.md), [матрица](docs/TRACE.md), [экраны](docs/SCREENS.md). Локальный ввод времени, хранение UTC. Срок необязателен. Реализованы 10 Must. FR-009 исключает рассылки.
+
+- [ЛР5](docs/report_LR5.md) и [общий журнал](docs/prompts.md). В frontend команда `npm run lint` выполняет ESLint, `npm run format:check` проверяет Prettier, `npm run build` проверяет типы и собирает Vite.

@@ -8,9 +8,13 @@ afterEach(() => vi.unstubAllGlobals());
 function stubServer(mode: "ok" | "error" | "partial") {
   const mock = vi.fn(async (path: string) => {
     if (mode === "error" || (mode === "partial" && path.includes("summary"))) throw new TypeError();
-    const data = path.includes("summary") ? { total: 1, today: 0, completed: 0, overdue: 0 } :
-      path.includes("courses") ? [{ name: "Физика", id: "c" }] : path.includes("upcoming") ? [] :
-      [{ title: "Закон Ома", id: "a", course_id: "c", due_at: null, done: false }];
+    const data = path.includes("summary")
+      ? { total: 1, today: 0, completed: 0, overdue: 0 }
+      : path.includes("courses")
+        ? [{ name: "Физика", id: "c" }]
+        : path.includes("upcoming")
+          ? []
+          : [{ title: "Закон Ома", id: "a", course_id: "c", due_at: null, done: false }];
     return new Response(JSON.stringify(data), { headers: { "X-Total-Count": "1" } });
   });
   vi.stubGlobal("fetch", mock);

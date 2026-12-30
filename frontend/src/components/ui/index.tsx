@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 
-type Native<Tag extends "button" | "select" | "input" | "section"> =
-  Omit<ComponentPropsWithoutRef<Tag>, "style" | "size">;
+type Native<Tag extends "button" | "select" | "input" | "section"> = Omit<
+  ComponentPropsWithoutRef<Tag>,
+  "style" | "size"
+>;
 
 interface ButtonProps extends Native<"button"> {
   variant?: "primary" | "secondary" | "danger";
@@ -9,16 +11,38 @@ interface ButtonProps extends Native<"button"> {
   loading?: boolean;
 }
 
-export function Spinner({ label = "Загрузка", className = "" }: { label?: string; className?: string }) {
+export function Spinner({
+  label = "Загрузка",
+  className = "",
+}: {
+  label?: string;
+  className?: string;
+}) {
   return <span className={`spinner ${className}`} role="status" aria-label={label} />;
 }
 
-export function Button({ variant = "secondary", size = "md", loading, disabled, children,
-  className = "", type = "button", ...props }: ButtonProps) {
-  return <button {...props} type={type} className={`${variant} ${size} ${className}`}
-    disabled={disabled || loading} aria-busy={loading}>
-    {loading && <Spinner />}{children}
-  </button>;
+export function Button({
+  variant = "secondary",
+  size = "md",
+  loading,
+  disabled,
+  children,
+  className = "",
+  type = "button",
+  ...props
+}: ButtonProps) {
+  return (
+    <button
+      {...props}
+      type={type}
+      className={`${variant} ${size} ${className}`}
+      disabled={disabled || loading}
+      aria-busy={loading}
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
+  );
 }
 
 interface FieldProps {
@@ -30,31 +54,79 @@ interface FieldProps {
   className?: string;
 }
 
-function Field({ label, hint, error, id, required, className = "", children }: FieldProps & {
-  children: (props: { id: string; required?: boolean; "aria-invalid": boolean;
-    "aria-describedby"?: string }) => ReactNode;
+function Field({
+  label,
+  hint,
+  error,
+  id,
+  required,
+  className = "",
+  children,
+}: FieldProps & {
+  children: (props: {
+    id: string;
+    required?: boolean;
+    "aria-invalid": boolean;
+    "aria-describedby"?: string;
+  }) => ReactNode;
 }) {
   const local = useId();
   const key = id ?? local;
-  return <div className={`field ${className}`}>
-    <label htmlFor={key}>{label}{required && <span aria-hidden="true"> *</span>}</label>
-    {children({ id: key, required, "aria-invalid": Boolean(error),
-      "aria-describedby": error || hint ? key + "-note" : undefined })}
-    {(error || hint) && <span id={key + "-note"} className={error ? "error" : "hint"}
-      role={error ? "alert" : undefined}>{error || hint}</span>}
-  </div>;
+  return (
+    <div className={`field ${className}`}>
+      <label htmlFor={key}>
+        {label}
+        {required && <span aria-hidden="true"> *</span>}
+      </label>
+      {children({
+        id: key,
+        required,
+        "aria-invalid": Boolean(error),
+        "aria-describedby": error || hint ? key + "-note" : undefined,
+      })}
+      {(error || hint) && (
+        <span
+          id={key + "-note"}
+          className={error ? "error" : "hint"}
+          role={error ? "alert" : undefined}
+        >
+          {error || hint}
+        </span>
+      )}
+    </div>
+  );
 }
 
-export function Input({ label, hint, error, id, required, className, ...props }: FieldProps & Native<"input">) {
-  return <Field {...{ label, hint, error, id, required, className }}>
-    {attrs => <input {...props} {...attrs} />}
-  </Field>;
+export function Input({
+  label,
+  hint,
+  error,
+  id,
+  required,
+  className,
+  ...props
+}: FieldProps & Native<"input">) {
+  return (
+    <Field {...{ label, hint, error, id, required, className }}>
+      {(attrs) => <input {...props} {...attrs} />}
+    </Field>
+  );
 }
 
-export function Select({ label, hint, error, id, required, className, ...props }: FieldProps & Native<"select">) {
-  return <Field {...{ label, hint, error, id, required, className }}>
-    {attrs => <select {...props} {...attrs} />}
-  </Field>;
+export function Select({
+  label,
+  hint,
+  error,
+  id,
+  required,
+  className,
+  ...props
+}: FieldProps & Native<"select">) {
+  return (
+    <Field {...{ label, hint, error, id, required, className }}>
+      {(attrs) => <select {...props} {...attrs} />}
+    </Field>
+  );
 }
 
 export function Card({ className = "", ...props }: Native<"section">) {
@@ -91,14 +163,28 @@ export function Modal({ open, title, onClose, busy, children, className }: Modal
     return () => dialog.close();
   }, [open]);
 
-  return <dialog ref={ref} aria-labelledby={titleId} className={className}
-    onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-    onClick={event => { if (!busy && event.target === event.currentTarget) onClose(); }}>
-    <div className="modal-body">
-      <header><h2 id={titleId}>{title}</h2>
-        <Button size="sm" disabled={busy} onClick={onClose} aria-label="Закрыть">×</Button>
-      </header>
-      {children}
-    </div>
-  </dialog>;
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      className={className}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(event) => {
+        if (!busy && event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="modal-body">
+        <header>
+          <h2 id={titleId}>{title}</h2>
+          <Button size="sm" disabled={busy} onClick={onClose} aria-label="Закрыть">
+            ×
+          </Button>
+        </header>
+        {children}
+      </div>
+    </dialog>
+  );
 }

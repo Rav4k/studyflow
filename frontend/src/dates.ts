@@ -1,5 +1,9 @@
 const format = new Intl.DateTimeFormat("ru", {
-  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
 });
 
 export const deadline = (value: string) => format.format(new Date(value));

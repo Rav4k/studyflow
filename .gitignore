@@ -16,6 +16,8 @@ dist/
 # Секреты
 .env
 .env.local
+.env.*
+!.env.example
 
 # Редактор и ОС
 .vscode/*
